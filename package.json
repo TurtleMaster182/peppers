@@ -1,0 +1,19 @@
+{
+  "name": "peppers-robotics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "ai:example": "node --experimental-strip-types index.ts",
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "ai": "^7.0.128"
+  }
+}

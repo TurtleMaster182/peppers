@@ -1,0 +1,12 @@
+/* Gallery. Keep this module’s responsive rules here too. */
+.album-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+.album-button { padding: 25px 20px; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 20px; border: 1.5px solid var(--muted); background: var(--surface); transition: background-color .15s, border-color .15s; }
+.album-icon { color: var(--accent); font: 400 20px 'ROG', monospace; grid-column: 1 / -1; }
+.album-button .eyebrow { display: block; font-size: 8px; color: var(--muted); margin-bottom: 8px; }
+.album-button strong { font-family: 'ROG', Archivo, Arial, sans-serif; font-size: 18px; }
+.album-button > span:last-child { align-self: end; display: grid; place-items: center; width: 40px; height: 40px; background: var(--button-bg); border: 1px solid var(--button-border); color: #fff; font-size: 18px; box-shadow: 3px 3px 0 var(--accent-solid); transition: background-color .15s, color .15s; }
+.album-button:hover { border-color: var(--accent-2); background: var(--surface-alt); }
+.album-button:hover > span:last-child { background: var(--cyan); border-color: var(--cyan); color: var(--dark-red); }
+@media (max-width: 800px) {
+  .album-grid { grid-template-columns: 1fr; }
+}

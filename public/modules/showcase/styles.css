@@ -1,0 +1,42 @@
+/* Projects and awards. Keep this module’s responsive rules here too. */
+.showcase-section { background: var(--surface); border-block: 1px solid var(--line); }
+.showcase-tabs { display: flex; gap: 10px; margin-bottom: 40px; }
+.showcase-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border: 1.5px solid var(--muted); background: transparent; font-size: 12px; font-weight: 700; transition: border-color .15s, background-color .15s; }
+.showcase-tabs [role="tab"] span { font: 400 11px 'ROG', monospace; color: var(--accent); }
+.showcase-tabs [aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.showcase-tabs [role="tab"]:hover { border-color: var(--accent-2); }
+.showcase-tabs [role="tab"]:not([aria-selected="true"]):hover { background: var(--surface-alt); }
+.showcase-panel:focus-visible { outline-offset: 8px; }
+.showcase-panel + .showcase-panel { margin-top: 48px; }
+.js .showcase-panel + .showcase-panel { margin-top: 0; }
+.project-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; }
+.project-card { position: relative; padding: 30px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.project-tag { display: inline-block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--line); padding: 3px 8px; color: var(--muted); margin-bottom: 30px; }
+.project-card h3 { font-size: 19px; }
+.project-card p { font-size: 12px; color: var(--muted); margin-top: 10px; }
+.award-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.award-list li { display: grid; grid-template-columns: 140px 1fr; gap: 24px; align-items: baseline; padding: 20px 0; border-bottom: 1px solid var(--line); transition: padding .2s, background .2s; }
+.award-list li.is-undated { grid-template-columns: 1fr; }
+.award-list li:hover { padding-left: 14px; background: var(--bg); }
+.award-year, .project-year { font: 400 14px 'ROG', monospace; color: var(--accent); }
+.project-year { display: inline-block; margin-inline-end: 10px; }
+.award-list h3 { font-size: clamp(16px, 1.62vw, 22px); }
+.award-list p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.award-list .is-major h3::after { content: " ★"; color: var(--accent); }
+@media (max-width: 1000px) {
+  .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .project-grid { grid-template-columns: 1fr; }
+  .award-list li { grid-template-columns: 1fr; gap: 4px; }
+  .project-tag { margin-bottom: 18px; }
+}
+
+/* Preview affordance (cards and rows open a preview card, js/hover-preview.js). */
+.project-card.has-preview { transition: border-color .15s, background-color .15s; }
+.project-card.has-preview::after { content: "+"; position: absolute; right: 18px; bottom: 16px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--muted); color: var(--accent); font: 700 16px/1 Arial, sans-serif; transition: background-color .15s, color .15s, border-color .15s; }
+.project-card.has-preview:is(:hover, [aria-expanded="true"]) { border-color: var(--accent-2); background: var(--surface); }
+.project-card.has-preview:is(:hover, [aria-expanded="true"])::after { background: var(--cyan); border-color: var(--cyan); color: var(--dark-red); }
+.award-list li.has-preview { position: relative; padding-right: 44px; }
+.award-list li.has-preview::after { content: "+"; position: absolute; right: 6px; top: 50%; translate: 0 -50%; color: var(--accent); font: 700 16px/1 Arial, sans-serif; }
+.award-list li[aria-expanded="true"] { padding-left: 14px; background: var(--bg); }

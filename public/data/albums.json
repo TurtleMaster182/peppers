@@ -1,0 +1,26 @@
+{
+  "team": {
+    "media": [
+      {
+        "src": "2026-2027/KICKOFF1.jpeg",
+        "alt": "Peppers team members at Kickathon"
+      },
+      {
+        "src": "photos/team-competition.webp",
+        "alt": "The team together at a robotics competition"
+      },
+      {
+        "src": "2026-2027/GROUP.jpeg",
+        "alt": "A group photo with Peppers"
+      }
+    ]
+  },
+  "coming-soon": {
+    "media": [
+      {
+        "src": "https://picsum.photos/id/1025/700/440",
+        "alt": "The Coming Soon pug, our permanent workshop supervisor"
+      }
+    ]
+  }
+}

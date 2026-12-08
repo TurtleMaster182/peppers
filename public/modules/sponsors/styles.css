@@ -1,0 +1,49 @@
+/* Support us: monthly support, sponsor tiers, other ways to help. Keep this module’s responsive rules here too. */
+.support-section { position: relative; background: radial-gradient(ellipse 70% 50% at 85% 0%, #ce615333, transparent 70%), var(--bg); }
+.support-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; align-items: end; margin-bottom: clamp(44px, 6vw, 72px); }
+.support-hero h2 { font-size: clamp(58px, 9.9vw, 151px); line-height: .9; text-transform: uppercase; letter-spacing: -.05em; }
+.support-pitch p { color: var(--muted); font-size: 14px; max-width: 46ch; margin-bottom: 28px; }
+.support-pitch .actions { gap: 12px; }
+.support-subscribe { padding: 18px 26px; font-size: 14px; }
+.tier-table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+.tier-table { width: 100%; min-width: 648px; border-collapse: collapse; font-size: 12px; }
+.tier-table caption { text-align: left; padding: 18px 22px; font-size: 10px; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.tier-table th, .tier-table td { padding: 15px 18px; border-bottom: 1px solid var(--line); text-align: center; }
+.tier-table tbody tr:last-child > * { border-bottom: 0; }
+.tier-table tbody th { text-align: left; font-weight: 600; }
+.tier-table thead th { vertical-align: bottom; font: 800 18px/1.1 Archivo, Arial, sans-serif; text-transform: uppercase; letter-spacing: -.02em; }
+.tier-table thead th:first-child { text-align: left; font: 600 10px Inter, Arial, sans-serif; color: var(--muted); letter-spacing: .08em; }
+.tier-table thead th:last-child, .tier-table td:last-child { background: #ce61531f; }
+.tier-table thead th:nth-child(2) { --tier-color: #e5a77b; }
+.tier-table thead th:nth-child(3) { --tier-color: #d4d4d2; }
+.tier-table thead th:nth-child(4) { --tier-color: #f6cd47; }
+.tier-table thead th:nth-child(5) { --tier-color: #4bb8e5; }
+.tier-table thead th:not(:first-child) { box-shadow: inset 0 3px 0 var(--tier-color); }
+.tier-table small { display: block; margin-top: 6px; font: 500 9px Inter, Arial, sans-serif; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.tier-heat { display: flex; justify-content: center; gap: 2px; margin-bottom: 10px; color: var(--accent); }
+.tier-pepper { width: 11px; height: 27px; rotate: 18deg; }
+.tier-yes { color: var(--accent); font-size: 11px; }
+.tier-no { color: var(--muted); opacity: .5; }
+.tier-swipe { display: none; font-size: 10px; color: var(--muted); margin-bottom: 10px; text-align: right; }
+.tier-table tbody tr:hover > * { background: var(--surface-alt); }
+.tier-table th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.tier-note { font-size: 11px; color: var(--muted); margin-top: 16px; max-width: 80ch; }
+.tier-note a { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); }
+.support-subtitle { margin: clamp(56px, 7vw, 90px) 0 22px; font-size: 12px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.support-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.support-grid article { display: flex; flex-direction: column; border: 1px solid var(--line); padding: 34px; background: var(--bg); }
+.support-symbol { font: 400 25px 'ROG', monospace; color: var(--accent); margin-bottom: 30px; }
+.support-grid h3 { font-size: 21px; min-height: 50px; }
+.support-grid p { font-size: 12px; color: var(--muted); margin: 15px 0 30px; }
+.support-grid .button { margin-top: auto; }
+@media (max-width: 800px) {
+  .tier-swipe { display: block; }
+  .support-hero { grid-template-columns: 1fr; gap: 26px; }
+  .support-grid { grid-template-columns: 1fr; }
+  .support-grid h3 { min-height: 0; }
+  .support-symbol { margin-bottom: 20px; }
+}
+@media (max-width: 460px) {
+  .support-subscribe, .support-pitch .button { width: 100%; }
+}
+.pepper-defs { position: absolute; width: 0; height: 0; overflow: hidden; }

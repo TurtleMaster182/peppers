@@ -1,0 +1,31 @@
+/* Sponsor bar: scrolls on its own, pauses on hover/focus. Keep this module’s responsive rules here too. */
+.partners-bar { border-block: 1px solid var(--line); background: var(--surface); padding-block: 22px 26px; overflow: hidden; }
+.partners-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 16px; }
+.partners-head h2 { font: 600 10px Inter, Arial, sans-serif; letter-spacing: .11em; color: var(--muted); }
+.marquee { position: relative; overflow-x: auto; scrollbar-width: none; }
+.marquee::-webkit-scrollbar { display: none; }
+.marquee-track { display: flex; gap: 14px; width: max-content; margin: 0; padding: 4px var(--gutter); list-style: none; }
+.marquee.is-running { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.marquee.is-running .marquee-track { animation: marquee var(--marquee-duration) linear infinite; padding-inline: 0; }
+.marquee.is-running:is(:hover, :focus-within) .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(var(--marquee-distance)); } }
+.sponsor-chip { position: relative; display: flex; align-items: center; justify-content: center; width: var(--sponsor-width, max-content); min-width: var(--sponsor-width, 189px); max-width: min(var(--sponsor-width, 320px), 90vw); min-height: 67px; height: 100%; padding: 8px 20px; border: 1px solid var(--line); background: var(--bg); transition: border-color .2s; }
+.sponsor-chip[data-sponsor-width] { min-width: 0; }
+.sponsor-chip:hover, .sponsor-chip:focus-visible { border-color: var(--accent-2); }
+.sponsor-logo { display: flex; align-items: center; gap: 12px; min-width: 0; font: 800 16px/1.15 Archivo, Arial, sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
+.sponsor-mark { flex: none; max-width: 64px; max-height: 40px; width: auto; height: auto; }
+.sponsor-name { overflow-wrap: anywhere; }
+.sponsor-chip.is-open { border-style: dashed; }
+.sponsor-info { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Wiki-style preview card, positioned by modules/partners/index.js. */
+.sponsor-card { position: fixed; z-index: 25; width: min(300px, calc(100vw - 32px)); padding: 18px 20px; background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--accent); box-shadow: 0 18px 40px #0007; pointer-events: none; opacity: 0; translate: 0 6px; transition: opacity .15s, translate .15s; }
+.sponsor-card.is-visible { opacity: 1; translate: 0 0; }
+.sponsor-card .eyebrow { color: var(--accent); font-size: 9px; }
+.sponsor-card strong { display: block; font: 800 17px/1.15 Archivo, Arial, sans-serif; margin: 8px 0; }
+.sponsor-card p { font-size: 11px; color: var(--muted); }
+@media (max-width: 460px) {
+  .partners-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .sponsor-chip { min-width: 153px; min-height: 56px; padding-inline: 14px; }
+  .sponsor-logo { font-size: 14px; }
+}

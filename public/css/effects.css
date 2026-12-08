@@ -1,0 +1,26 @@
+/* Effects. Keep this module’s responsive rules here too. */
+.is-burning { visibility: hidden; }
+.burn-surface { position: fixed; z-index: 9; transform-origin: center; filter: drop-shadow(0 12px 18px #0004); pointer-events: none; }
+.burn-particles { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 10; pointer-events: none; }
+/* Cell side length in CSS pixels, including photos.
+   Override on any section or element to adjust its dither size. */
+:root { --dither-pixel-size: 5; }
+img[data-viewport-src] { visibility: hidden; }
+.dither-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+.dither-pending { opacity: 0; }
+.dither-running { opacity: 1; mask-image: var(--dither-mask); mask-repeat: no-repeat; }
+@media (prefers-reduced-motion: reduce) {
+  .dither-pending, .dither-running { opacity: 1; translate: none; mask-image: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dither-boot :is(.opening-photo, .hero-copy > *, .hero-build, .section-heading > *, .event-controls, .event-card, .support-grid > article, .join-grid > div, .album-button, .contact-section, .site-footer > div, .mission-card, .mission-stats, .project-card, .award-list, .support-hero > *, .tier-table-wrap) { opacity: 0; }
+}
+
+/* Liquid glass photos (js/liquid-glass.js). The filter is sized per photo; the corner radius is read from here. */
+/*.liquid-glass { border-radius: 22px; }
+.liquid-glass-defs { position: absolute; width: 0; height: 0; overflow: hidden; }*/
+
+/* Pixel flames along the bottom of the screen (js/heat-flames.js). 80% transparent so they stay in the background. */
+.heat-flames { position: fixed; left: 0; bottom: 0; width: 100%; z-index: 15; image-rendering: pixelated; pointer-events: none; mix-blend-mode: screen; opacity: .2; }
+:root.light-mode .heat-flames { mix-blend-mode: normal; }
+body.dialog-open .heat-flames { display: none; }

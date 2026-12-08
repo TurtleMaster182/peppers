@@ -1,0 +1,33 @@
+{
+  "events": [
+    {
+      "type": "League Meet",
+      "title": "Zilele Roboticii",
+      "date": "2026-11-28",
+      "location": "Primăria Municipiului Ploiești",
+      "time": "",
+      "summary": "Event details",
+      "description": "Event In Progress (Week 11 since kickoff)",
+      "stream": "https://www.youtube.com/live/vVq3A1rOWok"
+    },
+    {
+      "type": "Competition",
+      "title": "Romania Piatra Neamt League Tournament",
+      "date": "2027-02-13",
+      "location": "Piatra Neamt, NT Romania",
+      "time": "TBA",
+      "summary": "Visit information",
+      "description": "Step into the workshop, meet the team, and take a closer look at the build.\r\n\r\nThe date, venue, and visitor arrangements are provisional. RSVP information will appear here when confirmed.",
+      "stream": "https://ftc-events.firstinspires.org/2026/ROPNLT"
+    },
+    {
+      "title": "Eco Talks",
+      "type": "Event",
+      "date": "2026-11-29",
+      "location": "Fab Lab Central",
+      "time": "14:00 - 16:00",
+      "stream": "",
+      "description": "Atelier modelare de clay din hartie"
+    }
+  ]
+}

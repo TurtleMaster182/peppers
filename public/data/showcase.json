@@ -1,0 +1,117 @@
+{
+  "projects": [
+    {
+      "title": "Dăruiește un robot",
+      "type": "Community",
+      "description": "Robotics, electronics, and programming lessons for under-resourced schools."
+    },
+    {
+      "title": "RoboReach",
+      "type": "Inclusion",
+      "description": "STEM outreach for students with disabilities."
+    },
+    {
+      "title": "LIIS STEM Junior",
+      "type": "Education",
+      "description": "Arduino lessons for middle-school students."
+    },
+    {
+      "title": "House of Rookies",
+      "type": "Training",
+      "description": "Recruitment and first training for new team members."
+    },
+    {
+      "title": "PeppQuest",
+      "type": "Training",
+      "description": "CAD, mechanics, and programming training, finished with an Arduino build challenge."
+    },
+    {
+      "title": "PeppTalks",
+      "type": "Media",
+      "description": "Interviews with students and mentors."
+    },
+    {
+      "title": "PeppStrike",
+      "type": "Just for fun",
+      "description": "A Counter-Strike 2 tournament for Romanian FTC teams."
+    },
+    {
+      "title": "AI vs Human Art",
+      "type": "Event",
+      "description": "An event exploring technology, creativity, and AI."
+    }
+  ],
+  "awards": [
+    {
+      "season": "2025–26",
+      "title": "Sustain Award",
+      "type": "Istanbul Premier Event · Rumeli Division",
+      "description": "DECODE season. Sustain Award at the Romania East League Tournament and at the Istanbul Premier Event (Rumeli Division). We finished 16th of 31 in qualifications at the Romania East League Tournament and 16th of 48 in the VLAICU Division at the 2026 Romania Championship.",
+      "chatTitle": "Sustain Award — Istanbul Premier Event, Rumeli Division"
+    },
+    {
+      "season": "2025–26",
+      "title": "Sustain Award",
+      "type": "Romania East League Tournament",
+      "description": "DECODE season. Sustain Award at the Romania East League Tournament and at the Istanbul Premier Event (Rumeli Division). We finished 16th of 31 in qualifications at the Romania East League Tournament and 16th of 48 in the VLAICU Division at the 2026 Romania Championship."
+    },
+    {
+      "season": "2024",
+      "title": "Winning Alliance · 1st team selected",
+      "type": "East Romania League Tournament",
+      "description": "INTO THE DEEP season. Winning Alliance (1st team selected) and Connect Award 3rd place at the East Romania League Tournament.",
+      "chatTitle": "Winning Alliance, 1st Team Selected — East Romania League Tournament"
+    },
+    {
+      "season": "2024",
+      "title": "Connect Award · 3rd place",
+      "type": "East Romania League Tournament",
+      "description": "INTO THE DEEP season. Winning Alliance (1st team selected) and Connect Award 3rd place at the East Romania League Tournament.",
+      "chatTitle": "Connect Award, 3rd Place — East Romania League Tournament"
+    },
+    {
+      "season": "2023",
+      "major": true,
+      "title": "Semifinalist · Franklin Division",
+      "type": "FIRST Championship · Houston",
+      "description": "CENTERSTAGE season. We reached the semifinals of the Franklin Division at the FIRST Championship in Houston.",
+      "chatTitle": "Semifinalist, Franklin Division — FIRST Championship, Houston"
+    },
+    {
+      "season": "2022",
+      "major": true,
+      "title": "Motivate Award · 2nd place",
+      "type": "FIRST Championship · Houston · Franklin Division",
+      "description": "POWERPLAY season, our standout year: Motivate Award 2nd place at the FIRST Championship (Franklin Division), Inspire Award 2nd place and Finalist Alliance at the Romanian National Championship, Winning Alliance and Innovate Award 2nd place at the Bucharest Qualifying Tournament.",
+      "chatTitle": "Motivate Award, 2nd Place — FIRST Championship, Houston (Franklin Division)"
+    },
+    {
+      "season": "2022",
+      "title": "Inspire Award · 2nd place",
+      "type": "Romanian National Championship",
+      "description": "POWERPLAY season, our standout year: Motivate Award 2nd place at the FIRST Championship (Franklin Division), Inspire Award 2nd place and Finalist Alliance at the Romanian National Championship, Winning Alliance and Innovate Award 2nd place at the Bucharest Qualifying Tournament.",
+      "chatTitle": "Inspire Award, 2nd Place — Romanian National Championship"
+    },
+    {
+      "season": "2022",
+      "title": "Finalist Alliance · 1st team selected",
+      "type": "Romanian National Championship",
+      "description": "POWERPLAY season, our standout year: Motivate Award 2nd place at the FIRST Championship (Franklin Division), Inspire Award 2nd place and Finalist Alliance at the Romanian National Championship, Winning Alliance and Innovate Award 2nd place at the Bucharest Qualifying Tournament.",
+      "chatTitle": "Finalist Alliance, 1st Team Selected — Romanian National Championship"
+    },
+    {
+      "season": "2022",
+      "title": "Winning Alliance · 1st team selected",
+      "type": "Bucharest Qualifying Tournament",
+      "description": "POWERPLAY season, our standout year: Motivate Award 2nd place at the FIRST Championship (Franklin Division), Inspire Award 2nd place and Finalist Alliance at the Romanian National Championship, Winning Alliance and Innovate Award 2nd place at the Bucharest Qualifying Tournament.",
+      "chatTitle": "Winning Alliance, 1st Team Selected — Bucharest Qualifying Tournament"
+    },
+    {
+      "season": "2022",
+      "title": "Innovate Award · 2nd place",
+      "type": "Bucharest Qualifying Tournament",
+      "description": "Sponsored by Raytheon Technologies. POWERPLAY season, our standout year: Motivate Award 2nd place at the FIRST Championship (Franklin Division), Inspire Award 2nd place and Finalist Alliance at the Romanian National Championship, Winning Alliance and Innovate Award 2nd place at the Bucharest Qualifying Tournament.",
+      "chatTitle": "Innovate Award (sponsored by Raytheon Technologies), 2nd Place — Bucharest Qualifying Tournament"
+    }
+  ]
+}

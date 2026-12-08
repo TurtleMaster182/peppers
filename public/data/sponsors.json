@@ -1,0 +1,156 @@
+{
+  "sponsors": [
+    {
+      "title": "LIIS “Grigore Moisil”",
+      "type": "Home base",
+      "link": "#about",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Heaven Solutions",
+      "type": "PARTENER PREMIUM",
+      "link": "https://heavensolutions.com/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Primaria IASI",
+      "type": "PARTENER PREMIUM",
+      "link": "https://www.primaria-iasi.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Colegiul Medicilor\nStomatologi ai Iașiului",
+      "type": "Sponsori DIAMANT",
+      "link": "https://cmsis.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Ultra Group",
+      "type": "Sponsori DIAMANT",
+      "link": "https://www.facebook.com/ultragroupsolutions.co.uk",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "CENIT",
+      "type": "Sponsori DIAMANT",
+      "link": "https://www.cenit.com/ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "HCL Tech",
+      "type": "Sponsori DIAMANT",
+      "link": "https://www.hcltech.com/geo-presence/romania",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "WINmentor",
+      "type": "Sponsori GOLD",
+      "link": "https://portal.winmentor.ro/wme/en/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Pizzeria Rimmini",
+      "type": "Sponsori GOLD",
+      "link": "https://rimmini.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "General Tehnic",
+      "type": "Sponsori GOLD",
+      "link": "https://generaltehnic.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Hindawi",
+      "type": "Sponsori GOLD",
+      "link": "https://www.hindawi.com/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Dedal Tur",
+      "type": "Sponsori GOLD",
+      "link": "https://www.dedaltur.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Armatrack",
+      "type": "Sponsori GOLD",
+      "link": "https://www.armatrack.eu/en/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "SeekMed",
+      "type": "Sponsori ARGINT",
+      "link": "https://seekmed.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Nuvei",
+      "type": "Sponsori ARGINT",
+      "link": "https://www.nuvei.com/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Voltimpact",
+      "type": "Sponsori ARGINT",
+      "link": "https://www.voltimpact.ro",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Bentley",
+      "type": "Sponsori ARGINT",
+      "link": "https://www.bentley.com/en/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Tipotida",
+      "type": "Sponsori ARGINT",
+      "link": "https://tipotaida.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    },
+    {
+      "title": "Farmacia Tei",
+      "type": "Sponsori ARGINT",
+      "link": "https://comenzi.farmaciatei.ro/",
+      "logo": "",
+      "description": "-",
+      "open": false
+    }
+  ]
+}

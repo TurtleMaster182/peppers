@@ -1,0 +1,26 @@
+<section class="section showcase-section" id="showcase" aria-labelledby="showcaseTitle">
+  <div class="wrap">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow section-number">03 / Beyond the robot</p>
+        <h2 id="showcaseTitle">Projects &amp;<br>awards<span class="accent-text">.</span></h2>
+      </div>
+      <p>What the team does between matches: the programs we run, and what we’ve brought home.</p>
+    </div>
+    <div class="showcase-tabs" role="tablist" aria-label="Projects and awards">
+      <button type="button" role="tab" id="tab-awards" aria-controls="panel-awards" aria-selected="true" data-tab>Awards <span>{{awardCount}}</span></button>
+      <button type="button" role="tab" id="tab-projects" aria-controls="panel-projects" aria-selected="false" tabindex="-1" data-tab>Projects <span>{{projectCount}}</span></button>
+    </div>
+
+    <div class="showcase-panel" id="panel-awards" role="tabpanel" tabindex="0" aria-labelledby="tab-awards">
+      <ol class="award-list">
+        {{awardRows}}
+      </ol>
+    </div>
+    <div class="showcase-panel" id="panel-projects" role="tabpanel" tabindex="0" aria-labelledby="tab-projects">
+      <ul class="project-grid">
+        {{projectRows}}
+      </ul>
+    </div>
+  </div>
+</section>

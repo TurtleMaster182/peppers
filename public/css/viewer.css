@@ -1,0 +1,9 @@
+/* Viewer. Keep this module’s responsive rules here too. */
+.viewer { margin-bottom: 24px; background: var(--surface); border: 1px solid var(--line); }
+.viewer-stage { position: relative; height: clamp(234px, 40.5vw, 387px); display: grid; place-items: center; }
+.viewer-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.viewer-status { position: absolute; inset: auto 16px 16px; text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; }
+.viewer-toolbar { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; padding: 12px 20px; border-top: 1px solid var(--line); }
+.viewer-toolbar button { font-size: 11px; font-weight: 700; border: 1px solid var(--button-border); background: var(--button-bg); color: #fff; padding: 8px 16px; transition: background-color .15s, border-color .15s; }
+.viewer-toolbar button:hover { background: var(--cyan); border-color: var(--cyan); color: var(--dark-red); }
+.viewer-hint { padding: 0 16px 15px; color: var(--muted); font-size: 9px; text-align: center; }

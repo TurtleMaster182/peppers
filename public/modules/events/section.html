@@ -1,0 +1,17 @@
+<section class="section wrap" id="events" aria-labelledby="eventsTitle">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow section-number">02 / News</p>
+      <h2 id="eventsTitle">What’s coming<br>up next<span class="accent-text">.</span></h2>
+    </div>
+    <p>Competitions, community days, and workshop news. Here’s where to find us next.</p>
+  </div>
+  <div class="event-controls">
+    <div class="filter-buttons" role="group" aria-label="Filter upcoming events"><button type="button" data-event-filter="all" aria-pressed="true">All events</button>{{eventFilters}}</div>
+    <p class="schedule-note">Draft schedule · dates and venues to be confirmed</p>
+  </div>
+  <div class="events-grid" role="region" aria-label="Upcoming event cards" tabindex="0">
+    {{eventRows}}
+  </div>
+  <p class="filter-status" id="eventFilterStatus" role="status">{{eventStatus}}</p>
+</section>

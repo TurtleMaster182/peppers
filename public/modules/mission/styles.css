@@ -1,0 +1,32 @@
+/* Who we are: team, mission, FTC, and quick facts. Keep this module’s responsive rules here too. */
+.mission-section .section-heading { align-items: center; }
+.mission-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3.5vw, 48px); }
+.mission-card { border-top: 2px solid var(--accent); padding-top: 24px; }
+.mission-index { font: 400 12px 'ROG', monospace; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 18px; }
+.mission-card h3 { font-size: clamp(20px, 1.8vw, 25px); }
+.mission-card p:not(.mission-index) { color: var(--muted); font-size: 12px; margin-top: 14px; max-width: 46ch; }
+.mission-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(64px, 8vw, 112px) 0 0; border-block: 1px solid var(--line); }
+.mission-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 26px 22px; border-left: 1px solid var(--line); }
+.mission-stats > div:first-child { border-left: 0; padding-left: 0; }
+.mission-stats dd { margin: 0; font: 800 clamp(40px, 4.95vw, 76px)/1 'ROG', Archivo, Arial, sans-serif; letter-spacing: -.05em; color: var(--text); }
+.mission-stats > div:nth-child(odd) dd { color: var(--accent); }
+.mission-stats > div:nth-child(even) dd { color: var(--accent-2); }
+.mission-stats dt { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; max-width: 22ch; }
+
+/* Circular badge that turns as the page scrolls (--spin is set by js/scroll-fx.js). */
+.heat-badge { position: relative; flex-shrink: 0; width: 135px; height: 135px; display: grid; place-items: center; }
+.heat-badge svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(var(--spin, 0deg)); fill: var(--text); font: 700 15px Archivo, Arial, sans-serif; }
+.heat-badge img { width: 43px; height: 43px; image-rendering: pixelated; }
+@media (max-width: 800px) {
+  .mission-grid { grid-template-columns: 1fr; gap: 34px; }
+  .mission-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mission-stats > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .mission-stats > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .heat-badge { position: absolute; right: 0; top: -10px; width: 99px; height: 99px; }
+  .mission-section .section-heading { position: relative; }
+}
+@media (max-width: 460px) {
+  .heat-badge { width: 77px; height: 77px; top: -30px; }
+  .heat-badge img { width: 29px; height: 29px; }
+  .mission-stats > div { padding: 20px 12px; }
+}

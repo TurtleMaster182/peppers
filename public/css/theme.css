@@ -1,0 +1,49 @@
+/* Site-wide colors, spacing, and font. Change the palette here. */
+@font-face { font-family: 'ROG';
+  src: url('../fonts/rogfonts-regular.otf') format('opentype');
+  font-style: normal;
+  font-weight: 100 900;
+  unicode-range: U+0030-0039;
+  font-display: swap; }
+/* The same face for whole words (the base rule above only covers digits). */
+@font-face { font-family: 'ROG Display';
+  src: url('../fonts/rogfonts-regular.otf') format('opentype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap; }
+:root {
+  color-scheme: dark;
+  /* Team palette: cyan #57BEBB, red #CE6153, dark red #3E3035 (in place of black),
+     dark green #5F7B71 (in place of greys). Lighter/darker steps below are tints of these. */
+  --cyan: #57bebb;
+  --red: #ff0000;
+  --dark-red: #250000;
+  --dark-green: #5f7b71;
+  --bg: var(--dark-red);
+  --surface: #1e0e0e;
+  --surface-alt: #1e0e0e;
+  --text: #f4f3ed;
+  --muted: #b2c6be;   /* light tint of the dark green, readable on dark red */
+  --line: #5a5e5c;    /* dark green blended into the background */
+  /* Red for accents and filled areas; cyan for hover, focus, and secondary accents. */
+  --accent: var(--red);
+  --accent-solid: var(--red);
+  --accent-2: var(--cyan);
+  /* Buttons: dark green in both themes. */
+  --button-bg: var(--dark-green);
+  --button-border: #7a958b;
+  --max-width: 1224px;
+  --gutter: clamp(22px, 4vw, 64px);
+}
+:root.light-mode {
+  color-scheme: light;
+  --bg: #fff;
+  --surface: #f6f2f1;
+  --surface-alt: #ebe4e3;
+  --text: var(--dark-red);
+  --muted: #4f685f;   /* dark green, darkened slightly for small text on white */
+  --line: #cfdad5;
+  --accent: var(--accent-solid);
+  --accent-2: #2f8f8c; /* deeper cyan so it stays visible on white */
+  --button-border: var(--dark-green);
+}

@@ -1,0 +1,27 @@
+/* Introduction and featured robot. */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 7vw; align-items: center; padding-block: clamp(88px, 11vw, 168px); }
+.hero-copy > .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-bottom: 27px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.eyebrow-divider { opacity: .4; }
+.hero h1 { font-size: clamp(41px, 5.31vw, 83px); letter-spacing: -.025em; line-height: 1.02; text-transform: uppercase; }
+.heat-word { display: inline-block; width: 1.9em; height: .8em; object-fit: contain; vertical-align: baseline; }
+.hero-description { max-width: 47ch; font-size: 13px; margin: 32px 0 40px; color: var(--muted); line-height: 1.8; }
+.hero .actions { gap: 16px; }
+.hero-build { min-width: 0; background: radial-gradient(ellipse at 50% 40%, var(--surface-alt), var(--bg) 74%); }
+.build-label, .build-footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.build-label { padding-block: 18px; border-block: 1px solid var(--line); color: var(--muted); }
+.build-footer { padding-block: 24px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.build-footer h2 { font-size: clamp(20px, 1.8vw, 27px); margin-top: 10px; }
+.hero-build-photo { height: clamp(297px, 32.4vw, 477px); overflow: hidden; }
+@media (max-width: 800px) {
+  .hero { grid-template-columns: 1fr; gap: 40px; }
+  .hero h1 { font-size: clamp(39px, 8.55vw, 68px); }
+  .hero-description { max-width: 54ch; }
+  .hero-build-photo { height: clamp(180px, 42vw, 297px); }
+}
+@media (max-width: 460px) {
+  .hero h1 { font-size: clamp(29px, 8.46vw, 40px); }
+  .hero-copy > .eyebrow { font-size: 9px; }
+  .hero .actions .button { width: 100%; }
+  .hero-description { font-size: 12px; }
+}

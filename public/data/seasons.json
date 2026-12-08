@@ -1,0 +1,15 @@
+{
+  "current-build": { "media": [] },
+  "2025-26": {
+    "model": "models/robot.glb",
+    "media": [
+      { "src": "2025-2026/CAD.png", "alt": "The robot in CAD" },
+      { "src": "photos/team-competition.webp", "alt": "Team members at competition" },
+      { "src": "2025-2026/LAB1CLEAN.jpg", "alt": "Inside the Peppers workshop" },
+      { "src": "2025-2026/C1CURAT.jpg", "alt": "The build space" }
+    ]
+  },
+  "2024-25": { "media": [] },
+  "2023-24": { "media": [] },
+  "2022-23": { "media": [] }
+}
