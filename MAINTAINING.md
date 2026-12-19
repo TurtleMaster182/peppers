@@ -54,7 +54,7 @@ Hovering or clicking a project or award opens a small preview card (like a Wikip
 
 ## Change gallery photos or the film
 
-Album buttons live in `public/modules/gallery/section.html`. Each `data-open-album` matches a key in `public/data/albums.json`; add, remove, or reorder that entry's `media` array to update its photo stack. The Coming Soon pug card in Robot Cards opens its album from the same data file.
+Album buttons live in `public/modules/gallery/section.html`. Each `data-open-album` matches a key in `public/data/albums.json`; add, remove, or reorder that entry's `media` array to update its photo stack.
 
 The film's source and poster are set in the `[data-open-film]` handler in `public/modules/details/index.js`. The popup's behavior is shared by albums and seasons. Its layout is in that folder's `styles.css`; photo-stack behavior/styles are in `public/js/photo-deck.js` and `public/css/photo-deck.css`.
 

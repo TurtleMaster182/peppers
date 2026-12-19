@@ -1,16 +1,6 @@
 {
   "events": [
     {
-      "type": "League Meet",
-      "title": "Zilele Roboticii",
-      "date": "2026-11-28",
-      "location": "Primăria Municipiului Ploiești",
-      "time": "",
-      "summary": "Event details",
-      "description": "Event In Progress (Week 11 since kickoff)",
-      "stream": "https://www.youtube.com/live/vVq3A1rOWok"
-    },
-    {
       "type": "Competition",
       "title": "Romania Piatra Neamt League Tournament",
       "date": "2027-02-13",

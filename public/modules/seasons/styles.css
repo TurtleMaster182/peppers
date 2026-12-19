@@ -15,7 +15,6 @@
 .season-content .eyebrow { color: var(--accent); font-size: 9px; margin-bottom: 10px; }
 .season-description { color: var(--muted); font-size: 11px; margin-top: 12px; min-height: 54px; }
 .season-content .button { width: 100%; margin-top: 20px; gap: 10px; }
-#coming-soon .season-cover img { object-position: center 36%; }
 @media (max-width: 800px) {
   .season-description { min-height: 72px; }
   .model-cover { gap: 10px; }

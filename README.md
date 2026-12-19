@@ -77,9 +77,7 @@ The Q&A needs server-side `GEMINI_API_KEY`. For local use, copy `.env.example` t
 
 ## Content to keep and confirm
 
-The **Coming Soon pug is permanent**. Keep its `coming-soon` ID, image `https://picsum.photos/id/1025/700/440`, and gallery entry.
-
 Event dates, venues, and attendance arrangements are provisional. Keep the draft notice until the team confirms them. Confirm model-to-season assignments before replacing the demo models, and use approved sponsor information. Recruitment is school-only; update the FAQ only with approved school information.
 
-The confirmed email is `contact@peppers-robotics.ro`; social accounts use `cyliispepp`. Photos, the film, short clips (formerly GIFs), and compressed GLB files remain under their original paths. The remote pug, Google Fonts, and pinned 3D libraries require a connection; fallback fonts and gallery error states handle unavailable resources.
+The confirmed email is `contact@peppers-robotics.ro`; social accounts use `cyliispepp`. Photos, the film, short clips (formerly GIFs), and compressed GLB files remain under their original paths. Google Fonts and pinned 3D libraries require a connection; fallback fonts and gallery error states handle unavailable resources.
 # peppers

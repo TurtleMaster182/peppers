@@ -54,12 +54,6 @@ test('upcoming event cards have valid dates and matching category controls', () 
   }
 });
 
-test('the permanent Coming Soon pug retains its ID, image, and popup entry', () => {
-  const pug = 'https://picsum.photos/id/1025/700/440';
-  assert.match(html, /class="season-card" id="coming-soon"[^>]*>(?:(?!<\/article>)[\s\S])*data-open-album="coming-soon"/);
-  assert.ok(html.includes(pug));
-  assert.equal(albums['coming-soon'].media[0].src, pug);
-});
 
 test('3D libraries stay deferred and their pinned URLs are permitted by CSP', () => {
   assert.doesNotMatch(html, /<script[^>]+(?:three|GLTFLoader)/);

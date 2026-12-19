@@ -1,5 +1,5 @@
 {
-  "current-build": { "media": [] },
+  "current-build": { "media": [{"src":"2026-2027/robot-cad.png","alt":"CAD model of the red and silver 2026–27 Peppers robot"}] },
   "2025-26": {
     "model": "models/robot.glb",
     "media": [

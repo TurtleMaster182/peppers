@@ -12,6 +12,7 @@
 .build-label { padding-block: 18px; border-block: 1px solid var(--line); color: var(--muted); }
 .build-footer { padding-block: 24px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .build-footer h2 { font-size: clamp(20px, 1.8vw, 27px); margin-top: 10px; }
+.hero-build-photo > img { width: 100%; height: 100%; object-fit: contain; }
 .hero-build-photo { height: clamp(297px, 32.4vw, 477px); overflow: hidden; }
 @media (max-width: 800px) {
   .hero { grid-template-columns: 1fr; gap: 40px; }
