@@ -16,6 +16,15 @@ the widget shows an error and restores the question for a manual retry.
 
 ## Diagnose a 502
 
+Copy the `CHAT-…` reference at the end of the widget error. For requests
+rejected before streaming, it is also in the `X-Chat-Error` response header.
+Only fixed labels and numeric HTTP statuses appear in these references.
+
+- `CHAT-CONFIG` or `CHAT-FORMAT` means the deployment has no usable key.
+- In `CHAT-403-REFERRER`, the number is the upstream HTTP status. Check the key's referrer restrictions for server use. Other labels include `IP`, `SERVICE`, `ACCESS`, `AUTH`, `EXPIRED`, `MODEL`, and `QUOTA`.
+- `CHAT-502-HTTP` means the provider returned 502 without a recognized reason. `CHAT-HTTP-502` means the browser received a 502 without a usable API error message.
+- `CHAT-CONNECTION` and `CHAT-CLIENT-TIMEOUT` describe browser failures. `CHAT-NETWORK` and `CHAT-TIMEOUT` describe server failures. `CHAT-STREAM` means the answer did not finish normally.
+
 In the runtime logs for the deployment you tested, filter for `[chat] Gemini request failed`.
 Each unsuccessful attempt records the model, upstream HTTP status (0 if no
 response arrived), and a code from a fixed list.
