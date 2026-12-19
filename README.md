@@ -73,7 +73,9 @@ On Vercel, use the repository root containing `package.json`, `vercel.json`, `ap
 
 For another static host, run `npm run build` and upload the contents of `public/`. Static-only hosting does not provide the `/api/chat` endpoint. Do not open the site using `file://`; JavaScript modules and galleries need an HTTP server.
 
-The Q&A needs server-side `GEMINI_API_KEY`. For local use, copy `.env.example` to `.env.local`, fill it privately, and restart the preview. Existing environment settings take precedence. Never put credentials under `public/` or commit `.env.local`. See [SECURITY.md](SECURITY.md) for endpoint protections and optional rate limiting. Do not change these files just to update page copy.
+The Q&A widget makes one Gemini request per question. If it fails, the visitor can edit or resend the question. Edit the facts provided to Gemini in `lib/team-info.mjs` and restart the preview.
+
+For AI answers, set `GEMINI_API_KEY` on the server. Locally, copy `.env.example` to `.env.local`, fill it privately, and restart the preview. On Vercel, add the key to the intended project environments and redeploy. Never put credentials under `public/` or commit `.env.local`. See [SECURITY.md](SECURITY.md) for endpoint protections.
 
 ## Content to keep and confirm
 

@@ -90,7 +90,7 @@ test('provider network failure is sanitized', async () => {
   const calls = mockServices(() => { throw new Error('secret'); });
   const res = await handler(request());
   assert.equal(res.status, 502);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.doesNotMatch(await res.text(), /secret/);
 });
 test('Gemini key alone streams text without a quota service', async () => {
@@ -112,12 +112,54 @@ test('provider errors are sanitized and auth errors are not retried', async () =
   assert.doesNotMatch(await res.text(), /secret|diagnostic|detail/);
   assert.equal(calls.length, 1);
 });
-test('transient failure can fall back once', async () => {
-  let attempts = 0;
-  const calls = mockServices(() => ++attempts === 1 ? new Response('busy', { status: 503 }) : provider());
-  const res = await handler(request());
-  assert.match(await res.text(), /Team 19044/);
-  assert.equal(calls.length, 2);
+for (const status of [404, 429, 503]) {
+  test(`provider HTTP ${status} returns an error after just one attempt`, async t => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const calls = mockServices(() => new Response('private error', { status }));
+    const response = await handler(request());
+    assert.equal(response.status, status === 429 ? 429 : 502);
+    assert.equal(calls.length, 1);
+    assert.equal(warn.mock.calls[0].arguments[1].status, status);
+    assert.deepEqual(Object.keys(await response.json()), ['error']);
+  });
+}
+test('quotes and whitespace are removed from a pasted key', async () => {
+  const calls = mockServices();
+  process.env.GEMINI_API_KEY = '  "test-secret-never-echo"\n';
+  const response = await handler(request());
+  assert.match(await response.text(), /Team 19044/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.headers['x-goog-api-key'], 'test-secret-never-echo');
+});
+test('key errors are classified in logs without leaking sensitive details', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const calls = mockServices(() => Response.json({ error: {
+    status: 'PERMISSION_DENIED', message: 'private details',
+    details: [{ reason: 'unsafe untrusted string' }, { reason: 'API_KEY_HTTP_REFERRER_BLOCKED' }],
+  } }, { status: 403 }));
+  const res = await handler(request({ messages: [{ role: 'user', content: 'hi' }] }, { 'x-chat-fallback': 'faq' }));
+  const text = await res.text();
+  assert.equal(calls.length, 1);
+  assert.equal(res.status, 502);
+  assert.deepEqual(Object.keys(JSON.parse(text)), ['error']);
+  assert.doesNotMatch(text, /BLOCKED|private|secret/);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(warn.mock.calls[0].arguments[1], {
+    model: 'gemini-3.1-flash-lite', status: 403, code: 'API_KEY_HTTP_REFERRER_BLOCKED',
+  });
+  assert.doesNotMatch(JSON.stringify(warn.mock.calls[0].arguments), /private|untrusted|secret|\bhi\b/);
+});
+test('malformed key values never leave the server and unknown diagnostics stay private', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const calls = mockServices(() => Response.json({ error: { status: 'private diagnostic' } }, { status: 400 }));
+  process.env.GEMINI_API_KEY = 'GEMINI_API_KEY=test-secret';
+  assert.equal((await handler(request())).status, 503);
+  assert.equal(calls.length, 0);
+  assert.equal(warn.mock.calls[0].arguments[1].code, 'KEY_FORMAT');
+  configure();
+  assert.equal((await handler(request())).status, 502);
+  assert.equal(calls.length, 1);
+  assert.equal(warn.mock.calls[1].arguments[1].code, 'HTTP_ERROR');
 });
 test('stream cap returns a sanitized interruption', async () => {
   mockServices(() => new Response('x'.repeat(262145)));
@@ -152,18 +194,23 @@ test('split CRLF SSE and multiple text parts survive parsing', async () => {
   mockServices(() => new Response(new ReadableStream({ start(c) { for (const s of chunks) c.enqueue(new TextEncoder().encode(s)); c.close(); } })));
   assert.match(await (await handler(request())).text(), /"text":"AB"/);
 });
-test('widget blocks repeated Enter and renders untrusted HTML as text', async () => {
+function widget(fetch) {
   const els = new Map();
   const element = () => ({ children: [], value: '', listeners: {}, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute() {}, focus() {}, appendChild(el) { this.children.push(el); },
     addEventListener(type, fn) { this.listeners[type] = fn; },
     querySelector(id) { if (!els.has(id)) els.set(id, element()); return els.get(id); },
   });
-  let fetchCount = 0, release;
   const context = { document: { createElement: element, body: element() }, AbortController, TextDecoder, setTimeout, clearTimeout,
-    fetch: () => { fetchCount++; return new Promise(resolve => { release = resolve; }); },
+    fetch,
   };
   vm.runInNewContext(readFileSync(new URL('../public/chat-widget.js', import.meta.url), 'utf8'), context);
+  return els;
+}
+
+test('widget blocks repeated Enter and renders untrusted HTML as text', async () => {
+  let fetchCount = 0, release;
+  const els = widget(() => { fetchCount++; return new Promise(resolve => { release = resolve; }); });
   const input = els.get('#ftc-chat-input');
   input.value = '<img src=x onerror=alert(1)>';
   const first = els.get('#ftc-chat-send').listeners.click();
@@ -176,4 +223,59 @@ test('widget blocks repeated Enter and renders untrusted HTML as text', async ()
   release(new Response('data: {"text":"ok"}\n\ndata: [DONE]\n\n'));
   await first;
   assert.equal(input.disabled, false);
+});
+
+test('a failed question stays editable until the visitor retries it', async () => {
+  const calls = mockServices(() => provider('Live answer'));
+  delete process.env.GEMINI_API_KEY;
+  const els = widget((path, options) => {
+    assert.equal(new Headers(options.headers).has('x-chat-fallback'), false);
+    return handler(new Request('https://site.example' + path, options));
+  });
+  const input = els.get('#ftc-chat-input');
+  const send = els.get('#ftc-chat-send');
+  const log = els.get('#ftc-chat-messages');
+  input.value = 'How do I join?';
+  await send.listeners.click();
+  assert.match(log.children.at(-1).textContent, /unavailable/);
+  assert.equal(input.value, 'How do I join?');
+  assert.equal(input.disabled, false);
+  assert.equal(send.disabled, false);
+  assert.equal(calls.length, 0);
+  configure();
+  await send.listeners.click();
+  assert.equal(calls.length, 1);
+  assert.equal(JSON.parse(calls[0].options.body).contents.length, 1);
+  assert.equal(log.children.at(-1).textContent, 'Live answer');
+  assert.equal(input.value, '');
+});
+
+test('empty or failed streams report an interruption without a substitute reply', async () => {
+  for (const upstream of [provider(''), new Response('data: {"error":{"message":"private"}}\n\n')]) {
+    const calls = mockServices(() => upstream);
+    const text = await (await handler(request())).text();
+    assert.match(text, /interrupted/);
+    assert.doesNotMatch(text, /"text"|private/);
+    assert.equal(calls.length, 1);
+  }
+});
+
+test('failed and partial turns stay out of subsequent requests, even in long conversations', async () => {
+  const requests = [];
+  const els = widget(async (_, options) => {
+    requests.push(JSON.parse(options.body).messages);
+    if (requests.length === 1) return new Response('oops', { status: 502 });
+    if (requests.length === 2) return new Response('data: {"text":"partial"}\n\n');
+    return new Response('data: {"text":"answer"}\r\n\r\ndata: [DONE]\r\n\r\n');
+  });
+  for (let i = 0; i < 10; i++) {
+    els.get('#ftc-chat-input').value = 'question ' + i;
+    await els.get('#ftc-chat-send').listeners.click();
+  }
+  assert.equal(requests[2].length, 1);
+  assert.equal(requests.at(-1).length, 9);
+  for (const turn of requests) {
+    assert.ok(turn.length <= 10);
+    turn.forEach((msg, i) => assert.equal(msg.role, i % 2 ? 'assistant' : 'user'));
+  }
 });

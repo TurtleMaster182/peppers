@@ -19,7 +19,7 @@ for (const name of ['.env.local', '.env']) {
 const missingSettings = ['GEMINI_API_KEY']
   .filter(name => !process.env[name]?.trim());
 if (missingSettings.length) {
-  console.warn(`Chat is not configured. Set ${missingSettings.join(', ')} in .env.local, then restart the server.`);
+  console.warn(`Chat is not configured. Set ${missingSettings.join(', ')} in .env.local and restart the server.`);
 }
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
