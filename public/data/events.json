@@ -18,6 +18,15 @@
       "time": "14:00 - 16:00",
       "stream": "",
       "description": "Atelier modelare de clay din hartie"
+    },
+    {
+      "title": "Limitless Hackathon",
+      "type": "Hackathon",
+      "date": "2027-02-26",
+      "location": "ETTI (Gheorghe Asachi)",
+      "time": "48 de ore",
+      "stream": "",
+      "description": "Limitless Hackathon îmbină tehnologia, medicina și inteligența artificială. Tema acestei ediții: cum poate AI să sprijine persoanele dezavantajate. Echipele construiesc proiecte originale care îi pot ajuta pe oamenii cu dizabilități sau pe specialiștii care îi tratează."
     }
   ]
 }
