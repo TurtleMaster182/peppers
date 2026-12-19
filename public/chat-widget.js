@@ -114,7 +114,7 @@
       const res = await fetch(API_URL, {
         signal: controller.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Chat-Fallback": "faq" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages }),
       });
 
@@ -138,7 +138,6 @@
       let fullReply = "";
       let buffer = "";
       let completed = false;
-      let fromFaq = false;
 
       // Stream processing loop.
       // Server sends clean single-line events: "data: {\"text\":\"...\"}\n\n"
@@ -168,18 +167,18 @@
           if (fullReply.length + textChunk.length > 16000) throw new Error('Response exceeded the size limit.');
           if (textChunk) {
             botMsgEl.classList.remove("typing");
-            fromFaq ||= parsed.source === "faq";
             fullReply += textChunk;
-            botMsgEl.textContent = fromFaq ? "Team FAQ\n" + fullReply : fullReply;
+            botMsgEl.textContent = fullReply;
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
         }
       }
 
       if (!completed || !fullReply.trim()) throw new Error("The response was interrupted. Please try again.");
-      if (!fromFaq) state.messages = [...messages, { role: "assistant", content: fullReply.slice(0, 2000) }];
+      state.messages = [...messages, { role: "assistant", content: fullReply.slice(0, 2000) }];
     } catch (err) {
       botMsgEl.classList.remove("typing");
+      inputEl.value = text;
       // Show the specific reason when we have one (from the server's JSON
       // error body above); otherwise fall back to a generic message.
       botMsgEl.textContent = err && err.message

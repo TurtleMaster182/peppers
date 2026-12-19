@@ -11,22 +11,19 @@ Never add these values to public JavaScript or commits. `.env*` and `.vercel/`
 are ignored; `.env.example` contains names only. If a credential was previously
 published, deleting the file does not revoke the credential: rotate it.
 
-The website sends `X-Chat-Fallback: faq`. If the key is missing, the endpoint
-answers from public team facts without contacting Gemini. The same fallback
-is available if the provider fails before returning text. These replies carry
-`source: "faq"` and the widget labels them **Team FAQ**. Clients that omit
-the header still receive HTTP 503 when the key is missing.
+The endpoint returns HTTP 503 when the key is missing. If Gemini fails,
+the widget shows an error and restores the question for a manual retry.
 
-## Diagnose a 502 or unexpected FAQ reply
+## Diagnose a 502
 
 In the runtime logs for the deployment you tested, filter for `[chat] Gemini request failed`.
 Each unsuccessful attempt records the model, upstream HTTP status (0 if no
-response arrived), and a code from a fixed list. Check the last attempt.
+response arrived), and a code from a fixed list.
 
 - `KEY_FORMAT` means the value contains whitespace or an assignment. Paste only the key value.
 - `API_KEY_INVALID` or `API_KEY_EXPIRED` means to check the key in Google AI Studio.
 - For `PERMISSION_DENIED`, `SERVICE_DISABLED`, or a blocked key, check Gemini API access and the key's server-side restrictions for its Google project.
-- For `NOT_FOUND`, check model availability. A missing first model triggers one attempt with the alternate model.
+- For `NOT_FOUND`, check that the configured model is available to the Google project.
 - For `RESOURCE_EXHAUSTED`, check usage and quota. For `NETWORK` or `TIMEOUT`, check connectivity and provider availability.
 
 After changing a Vercel variable, redeploy the affected environment. Share only the model, status, and code when reporting a failure.
@@ -37,8 +34,7 @@ After changing a Vercel variable, redeploy the affected environment. Share only 
 - Body read deadline: 5 seconds. JSON only; compressed requests rejected.
 - 1–10 messages; `user`/`assistant` roles only; non-empty strings up to 2,000
   UTF-16 code units each and 8,000 in total. Final message must be from a user.
-- A request may attempt at most two configured models, each with a
-  500-output-token limit.
+- Each question makes at most one Gemini request with a 500-output-token limit.
 - Each model attempt has an 8-second deadline, including response streaming.
   Client cancellation also cancels the provider request.
 - Provider stream: maximum 256 KiB and 16,000 output characters. Raw provider

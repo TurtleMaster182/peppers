@@ -90,7 +90,7 @@ test('provider network failure is sanitized', async () => {
   const calls = mockServices(() => { throw new Error('secret'); });
   const res = await handler(request());
   assert.equal(res.status, 502);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.doesNotMatch(await res.text(), /secret/);
 });
 test('Gemini key alone streams text without a quota service', async () => {
@@ -112,25 +112,24 @@ test('provider errors are sanitized and auth errors are not retried', async () =
   assert.doesNotMatch(await res.text(), /secret|diagnostic|detail/);
   assert.equal(calls.length, 1);
 });
-test('transient failure can fall back once', async () => {
-  let attempts = 0;
-  const calls = mockServices(() => ++attempts === 1 ? new Response('busy', { status: 503 }) : provider());
-  const res = await handler(request());
-  assert.match(await res.text(), /Team 19044/);
-  assert.equal(calls.length, 2);
-});
-test('a pasted key is trimmed and a missing model tries the alternate model', async t => {
-  const warn = t.mock.method(console, 'warn', () => {});
-  const calls = mockServices(url => url.includes('gemini-3.1-flash-lite:')
-    ? Response.json({ error: { status: 'NOT_FOUND' } }, { status: 404 })
-    : provider('Gemini reply'));
+for (const status of [404, 429, 503]) {
+  test(`provider HTTP ${status} returns an error after just one attempt`, async t => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const calls = mockServices(() => new Response('private error', { status }));
+    const response = await handler(request());
+    assert.equal(response.status, status === 429 ? 429 : 502);
+    assert.equal(calls.length, 1);
+    assert.equal(warn.mock.calls[0].arguments[1].status, status);
+    assert.deepEqual(Object.keys(await response.json()), ['error']);
+  });
+}
+test('quotes and whitespace are removed from a pasted key', async () => {
+  const calls = mockServices();
   process.env.GEMINI_API_KEY = '  "test-secret-never-echo"\n';
-  const response = await handler(request(undefined, { 'x-chat-fallback': 'faq' }));
-  assert.match(await response.text(), /Gemini reply/);
-  assert.equal(calls.length, 2);
-  assert.notEqual(calls[0].url, calls[1].url);
-  for (const { options } of calls) assert.equal(options.headers['x-goog-api-key'], 'test-secret-never-echo');
-  assert.equal(warn.mock.calls[0].arguments[1].code, 'NOT_FOUND');
+  const response = await handler(request());
+  assert.match(await response.text(), /Team 19044/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.headers['x-goog-api-key'], 'test-secret-never-echo');
 });
 test('key errors are classified in logs without leaking sensitive details', async t => {
   const warn = t.mock.method(console, 'warn', () => {});
@@ -141,8 +140,8 @@ test('key errors are classified in logs without leaking sensitive details', asyn
   const res = await handler(request({ messages: [{ role: 'user', content: 'hi' }] }, { 'x-chat-fallback': 'faq' }));
   const text = await res.text();
   assert.equal(calls.length, 1);
-  assert.equal(res.status, 200);
-  assert.match(text, /"source":"faq"/);
+  assert.equal(res.status, 502);
+  assert.deepEqual(Object.keys(JSON.parse(text)), ['error']);
   assert.doesNotMatch(text, /BLOCKED|private|secret/);
   assert.equal(warn.mock.callCount(), 1);
   assert.deepEqual(warn.mock.calls[0].arguments[1], {
@@ -226,39 +225,39 @@ test('widget blocks repeated Enter and renders untrusted HTML as text', async ()
   assert.equal(input.disabled, false);
 });
 
-test('widget gets public FAQ answers with no key and no provider requests', async () => {
-  const calls = mockServices();
+test('a failed question stays editable until the visitor retries it', async () => {
+  const calls = mockServices(() => provider('Live answer'));
   delete process.env.GEMINI_API_KEY;
-  const els = widget((path, options) => handler(new Request('https://site.example' + path, options)));
-  for (const [question, answer] of [
-    ['hu', /Hi!/], ['How can I join?', /only at school/], ['Când vă întâlniți?', /20:00/],
-    ['Who are your sponsors?', /Heaven Solutions/], ['What is the team number?', /19044/],
-    ['Unlisted fact', /contact@peppers-robotics.ro/],
-  ]) {
-    els.get('#ftc-chat-input').value = question;
-    await els.get('#ftc-chat-send').listeners.click();
-    const reply = els.get('#ftc-chat-messages').children.at(-1).textContent;
-    assert.match(reply, /^Team FAQ\n/);
-    assert.match(reply, answer);
-  }
+  const els = widget((path, options) => {
+    assert.equal(new Headers(options.headers).has('x-chat-fallback'), false);
+    return handler(new Request('https://site.example' + path, options));
+  });
+  const input = els.get('#ftc-chat-input');
+  const send = els.get('#ftc-chat-send');
+  const log = els.get('#ftc-chat-messages');
+  input.value = 'How do I join?';
+  await send.listeners.click();
+  assert.match(log.children.at(-1).textContent, /unavailable/);
+  assert.equal(input.value, 'How do I join?');
+  assert.equal(input.disabled, false);
+  assert.equal(send.disabled, false);
   assert.equal(calls.length, 0);
+  configure();
+  await send.listeners.click();
+  assert.equal(calls.length, 1);
+  assert.equal(JSON.parse(calls[0].options.body).contents.length, 1);
+  assert.equal(log.children.at(-1).textContent, 'Live answer');
+  assert.equal(input.value, '');
 });
 
-test('fallback still validates requests and does not expose upstream diagnostics', async () => {
-  const headers = { 'x-chat-fallback': 'faq' };
-  const calls = mockServices(() => new Response('private provider diagnostic', { status: 403 }));
-  assert.equal((await handler(request(null, headers))).status, 400);
-  assert.equal((await handler(request(undefined, { ...headers, origin: 'https://other.example' }))).status, 403);
-  assert.equal(calls.length, 0);
-  const text = await (await handler(request(undefined, headers))).text();
-  assert.match(text, /19044/);
-  assert.doesNotMatch(text, /private|diagnostic|secret/);
-  mockServices(() => provider(''));
-  assert.match(await (await handler(request(undefined, headers))).text(), /"source":"faq"/);
-  mockServices(() => provider('Live answer'));
-  const live = await (await handler(request(undefined, headers))).text();
-  assert.match(live, /Live answer/);
-  assert.doesNotMatch(live, /"source":"faq"/);
+test('empty or failed streams report an interruption without a substitute reply', async () => {
+  for (const upstream of [provider(''), new Response('data: {"error":{"message":"private"}}\n\n')]) {
+    const calls = mockServices(() => upstream);
+    const text = await (await handler(request())).text();
+    assert.match(text, /interrupted/);
+    assert.doesNotMatch(text, /"text"|private/);
+    assert.equal(calls.length, 1);
+  }
 });
 
 test('failed and partial turns stay out of subsequent requests, even in long conversations', async () => {

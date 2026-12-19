@@ -1,6 +1,5 @@
 import { ClientError, jsonError, readMessages } from '../lib/chat-security.mjs';
 import { TEAM_INFO } from '../lib/team-info.mjs';
-import { faqReply } from '../lib/chat-faq.mjs';
 
 // Assembles TEAM_INFO into the single system-instruction string Gemini
 // actually receives. Edit lib/team-info.mjs, not this function.
@@ -82,9 +81,7 @@ function buildTeamContext(info) {
 
 const TEAM_CONTEXT = buildTeamContext(TEAM_INFO);
 
-// Start with a simple Flash-Lite request. Keep the second model for transient
-// failures or a model that isn't available to this project.
-const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+const MODEL = 'gemini-3.1-flash-lite';
 
 // Only report known codes, never upstream messages, prompts, headers or keys.
 const knownCodes = new Set([
@@ -140,13 +137,7 @@ export default async function handler(req) {
   catch (err) {
     return jsonError(err instanceof ClientError ? err.status : 400, err instanceof ClientError ? err.message : 'Invalid request.');
   }
-  // The widget opts in. Other API clients retain the original HTTP error responses.
-  const fallback = req.headers.get('x-chat-fallback') === 'faq'
-    ? () => ({ text: faqReply(messages.at(-1).content), source: 'faq' })
-    : null;
-  const unavailable = status => fallback
-    ? new Response(`data: ${JSON.stringify(fallback())}\n\ndata: [DONE]\n\n`, { headers: streamHeaders })
-    : jsonError(status, 'Chat is temporarily unavailable. Please try again later.');
+  const unavailable = status => jsonError(status, 'Chat is temporarily unavailable. Please try again later.');
   // Dashboard values may include the quotes from a copied .env line.
   const apiKey = process.env.GEMINI_API_KEY?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
   if (!apiKey) return unavailable(503);
@@ -158,46 +149,38 @@ export default async function handler(req) {
   const contents = messages.map(msg => ({
     role: msg.role === 'assistant' ? 'model' : 'user', parts: [{ text: msg.content }],
   }));
-  let lastStatus = 503;
-  for (const model of MODELS) {
-    const controller = new AbortController();
-    // Includes headers AND response streaming; never cleared just on HTTP 200.
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const abort = () => controller.abort();
-    req.signal.addEventListener('abort', abort, { once: true });
-    const cleanup = () => {
-      clearTimeout(timer);
-      req.signal.removeEventListener('abort', abort);
-    };
-    try {
-      if (req.signal.aborted) throw new Error('Disconnected');
-      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-        method: 'POST', redirect: 'error', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: TEAM_CONTEXT }] }, contents,
-          generationConfig: { maxOutputTokens: 500 } }),
-      });
-      if (!upstream.ok || !upstream.body) {
-        lastStatus = upstream.status === 429 ? 429 : 502;
-        const code = await failureCode(upstream);
-        logFailure(model, upstream.status, code);
-        controller.abort();
-        cleanup();
-        const retryable = upstream.ok || upstream.status >= 500 || [404, 408, 429].includes(upstream.status);
-        if (req.signal.aborted || !retryable) break;
-        continue;
-      }
-      return streamReply(upstream, controller, cleanup, fallback);
-    } catch {
-      lastStatus = controller.signal.aborted ? 504 : 502;
-      if (!req.signal.aborted) logFailure(model, 0, controller.signal.aborted ? 'TIMEOUT' : 'NETWORK');
+  const controller = new AbortController();
+  // Includes headers AND response streaming; never cleared just on HTTP 200.
+  const timer = setTimeout(() => controller.abort(), 8000);
+  const abort = () => controller.abort();
+  req.signal.addEventListener('abort', abort, { once: true });
+  const cleanup = () => {
+    clearTimeout(timer);
+    req.signal.removeEventListener('abort', abort);
+  };
+  try {
+    if (req.signal.aborted) throw new Error('Disconnected');
+    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`, {
+      method: 'POST', redirect: 'error', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: TEAM_CONTEXT }] }, contents,
+        generationConfig: { maxOutputTokens: 500 } }),
+    });
+    if (!upstream.ok || !upstream.body) {
+      const code = await failureCode(upstream);
+      logFailure(MODEL, upstream.status, code);
       controller.abort();
       cleanup();
-      if (req.signal.aborted) break;
+      return unavailable(upstream.status === 429 ? 429 : 502);
     }
+    return streamReply(upstream, controller, cleanup);
+  } catch {
+    const timedOut = controller.signal.aborted;
+    if (!req.signal.aborted) logFailure(MODEL, 0, timedOut ? 'TIMEOUT' : 'NETWORK');
+    controller.abort();
+    cleanup();
+    return unavailable(timedOut ? 504 : 502);
   }
-  // Never return provider error bodies, configuration details, or credentials.
-  return unavailable(lastStatus);
 }
 
 const streamHeaders = {
@@ -205,7 +188,7 @@ const streamHeaders = {
   'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no',
 };
 
-function streamReply(upstream, abortController, cleanup, fallback) {
+function streamReply(upstream, abortController, cleanup) {
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
@@ -218,6 +201,7 @@ function streamReply(upstream, abortController, cleanup, fallback) {
         const data = event.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n').trim();
         if (!data || data === '[DONE]') return;
         const parsed = JSON.parse(data);
+        if (parsed?.error) throw new Error('Provider stream failed');
         const parts = parsed?.candidates?.[0]?.content?.parts || [];
         const text = parts.filter(part => !part.thought && typeof part.text === 'string').map(part => part.text).join('');
         outputChars += text.length;
@@ -240,10 +224,10 @@ function streamReply(upstream, abortController, cleanup, fallback) {
         }
         buffer += decoder.decode();
         if (buffer.trim() && !cancelled) flushEvent(buffer);
-        if (!outputChars && !cancelled && fallback) emit(JSON.stringify(fallback()));
+        if (!outputChars && !cancelled) throw new Error('Empty response');
       } catch {
-        if (!outputChars && fallback) emit(JSON.stringify(fallback()));
-        else emit(JSON.stringify({ error: 'The response was interrupted. Please try again.' }));
+        if (!cancelled) logFailure(MODEL, upstream.status, abortController.signal.aborted ? 'TIMEOUT' : 'STREAM_ERROR');
+        emit(JSON.stringify({ error: 'The response was interrupted. Please try again.' }));
       } finally {
         abortController.abort();
         void reader.cancel().catch(() => {});
