@@ -119,18 +119,16 @@
       });
 
       if (!res.ok) {
-        // The server returns a JSON body describing what actually went
-        // wrong (rate limited, misconfigured, upstream down, timed out,
-        // etc.) — read it so the user sees the real reason instead of one
-        // generic message every time.
+        // A proxy or an older deployment might not return our error reference.
         let serverMessage = "";
         try {
           const errBody = await res.json();
-          serverMessage = errBody && errBody.error ? errBody.error : "";
+          if (typeof errBody?.error === 'string') serverMessage = errBody.error;
         } catch (_) {
           // Body wasn't JSON (or was empty) — fall back below.
         }
-        throw new Error(serverMessage || `Request failed (HTTP ${res.status})`);
+        if (serverMessage) throw new Error(serverMessage);
+        throw new Error(`Chat request failed. (CHAT-HTTP-${res.status})`);
       }
 
       reader = res.body.getReader();
@@ -162,7 +160,10 @@
 
           let parsed;
           try { parsed = JSON.parse(rawData); } catch { continue; }
-          if (parsed.error) throw new Error('The response was interrupted. Please try again.');
+          if (parsed.error) {
+            const code = parsed.code === 'CHAT-TIMEOUT' ? 'CHAT-TIMEOUT' : 'CHAT-STREAM';
+            throw new Error(`The response was interrupted. Please try again. (${code})`);
+          }
           const textChunk = typeof parsed.text === 'string' ? parsed.text : '';
           if (fullReply.length + textChunk.length > 16000) throw new Error('Response exceeded the size limit.');
           if (textChunk) {
@@ -174,16 +175,15 @@
         }
       }
 
-      if (!completed || !fullReply.trim()) throw new Error("The response was interrupted. Please try again.");
+      if (!completed || !fullReply.trim()) throw new Error("The response was interrupted. Please try again. (CHAT-STREAM)");
       state.messages = [...messages, { role: "assistant", content: fullReply.slice(0, 2000) }];
     } catch (err) {
       botMsgEl.classList.remove("typing");
       inputEl.value = text;
-      // Show the specific reason when we have one (from the server's JSON
-      // error body above); otherwise fall back to a generic message.
-      botMsgEl.textContent = err && err.message
-        ? err.message
-        : "Sorry, something went wrong. Please try again later.";
+      if (controller.signal.aborted) botMsgEl.textContent = "The request timed out. (CHAT-CLIENT-TIMEOUT)";
+      else if (err?.name === 'TypeError') botMsgEl.textContent = "Couldn’t connect to chat. (CHAT-CONNECTION)";
+      else botMsgEl.textContent = err?.message || "Chat request failed. Please try again.";
+      messagesEl.scrollTop = messagesEl.scrollHeight;
 
     } finally {
       clearTimeout(timeout);

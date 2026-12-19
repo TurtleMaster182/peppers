@@ -83,6 +83,7 @@ test('missing Gemini key returns 503 without outbound traffic or secrets', async
   delete process.env.GEMINI_API_KEY;
   const res = await handler(request());
   assert.equal(res.status, 503);
+  assert.equal(res.headers.get('x-chat-error'), 'CHAT-CONFIG');
   assert.equal(calls.length, 0);
   assert.doesNotMatch(await res.text(), /secret|GEMINI/);
 });
@@ -90,6 +91,7 @@ test('provider network failure is sanitized', async () => {
   const calls = mockServices(() => { throw new Error('secret'); });
   const res = await handler(request());
   assert.equal(res.status, 502);
+  assert.equal(res.headers.get('x-chat-error'), 'CHAT-NETWORK');
   assert.equal(calls.length, 1);
   assert.doesNotMatch(await res.text(), /secret/);
 });
@@ -97,6 +99,7 @@ test('Gemini key alone streams text without a quota service', async () => {
   const calls = mockServices();
   const res = await handler(request(undefined, { origin: 'https://site.example' }));
   assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-chat-error'), null);
   assert.equal(res.headers.get('access-control-allow-origin'), null);
   assert.match(res.headers.get('cache-control'), /no-store/);
   assert.match(await res.text(), /Team 19044/);
@@ -142,6 +145,8 @@ test('key errors are classified in logs without leaking sensitive details', asyn
   assert.equal(calls.length, 1);
   assert.equal(res.status, 502);
   assert.deepEqual(Object.keys(JSON.parse(text)), ['error']);
+  assert.equal(res.headers.get('x-chat-error'), 'CHAT-403-REFERRER');
+  assert.match(text, /CHAT-403-REFERRER/);
   assert.doesNotMatch(text, /BLOCKED|private|secret/);
   assert.equal(warn.mock.callCount(), 1);
   assert.deepEqual(warn.mock.calls[0].arguments[1], {
@@ -157,7 +162,10 @@ test('malformed key values never leave the server and unknown diagnostics stay p
   assert.equal(calls.length, 0);
   assert.equal(warn.mock.calls[0].arguments[1].code, 'KEY_FORMAT');
   configure();
-  assert.equal((await handler(request())).status, 502);
+  const res = await handler(request());
+  assert.equal(res.status, 502);
+  assert.equal(res.headers.get('x-chat-error'), 'CHAT-400-HTTP');
+  assert.doesNotMatch(await res.text(), /private|diagnostic/);
   assert.equal(calls.length, 1);
   assert.equal(warn.mock.calls[1].arguments[1].code, 'HTTP_ERROR');
 });
@@ -223,6 +231,29 @@ test('widget blocks repeated Enter and renders untrusted HTML as text', async ()
   release(new Response('data: {"text":"ok"}\n\ndata: [DONE]\n\n'));
   await first;
   assert.equal(input.disabled, false);
+});
+
+test('widget distinguishes provider, connection, proxy and streaming failures without logs', async () => {
+  const calls = mockServices(() => Response.json({
+    error: { message: 'private upstream message', details: [{ reason: 'API_KEY_INVALID' }] },
+  }, { status: 400 }));
+  for (const [fetch, reference] of [
+    [(path, options) => handler(new Request('https://site.example' + path, options)), 'CHAT-400-AUTH'],
+    [async () => { throw new TypeError('private request details'); }, 'CHAT-CONNECTION'],
+    [async () => new Response('<html>private gateway error</html>', { status: 502 }), 'CHAT-HTTP-502'],
+    [async () => new Response('data: {"error":"private","code":"private"}\n\n'), 'CHAT-STREAM'],
+    [async () => new Response('data: {"error":"private","code":"CHAT-TIMEOUT"}\n\n'), 'CHAT-TIMEOUT'],
+  ]) {
+    const els = widget(fetch);
+    const input = els.get('#ftc-chat-input');
+    input.value = 'hi';
+    await els.get('#ftc-chat-send').listeners.click();
+    const message = els.get('#ftc-chat-messages').children.at(-1).textContent;
+    assert.ok(message.includes(reference), message);
+    assert.doesNotMatch(message, /private|test-secret|API_KEY_INVALID/);
+    assert.equal(input.value, 'hi');
+  }
+  assert.equal(calls.length, 1);
 });
 
 test('a failed question stays editable until the visitor retries it', async () => {

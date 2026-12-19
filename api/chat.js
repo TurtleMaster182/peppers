@@ -83,14 +83,24 @@ const TEAM_CONTEXT = buildTeamContext(TEAM_INFO);
 
 const MODEL = 'gemini-3.1-flash-lite';
 
-// Only report known codes, never upstream messages, prompts, headers or keys.
-const knownCodes = new Set([
-  'API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_SERVICE_BLOCKED',
-  'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED',
-  'SERVICE_DISABLED', 'BILLING_DISABLED', 'CONSUMER_INVALID',
-  'INVALID_ARGUMENT', 'FAILED_PRECONDITION', 'PERMISSION_DENIED',
-  'UNAUTHENTICATED', 'NOT_FOUND', 'RESOURCE_EXHAUSTED', 'UNAVAILABLE', 'INTERNAL',
+// Only fixed labels reach the browser. Never forward provider messages or metadata.
+const errorLabels = new Map([
+  ['API_KEY_INVALID', 'AUTH'], ['API_KEY_EXPIRED', 'EXPIRED'],
+  ['API_KEY_SERVICE_BLOCKED', 'SERVICE'], ['API_KEY_HTTP_REFERRER_BLOCKED', 'REFERRER'],
+  ['API_KEY_IP_ADDRESS_BLOCKED', 'IP'], ['SERVICE_DISABLED', 'DISABLED'],
+  ['BILLING_DISABLED', 'BILLING'], ['CONSUMER_INVALID', 'PROJECT'],
+  ['INVALID_ARGUMENT', 'REQUEST'], ['FAILED_PRECONDITION', 'PRECONDITION'],
+  ['PERMISSION_DENIED', 'ACCESS'], ['UNAUTHENTICATED', 'AUTH'],
+  ['NOT_FOUND', 'MODEL'], ['RESOURCE_EXHAUSTED', 'QUOTA'],
+  ['UNAVAILABLE', 'UNAVAILABLE'], ['INTERNAL', 'INTERNAL'],
 ]);
+
+function unavailable(status, reference) {
+  const message = status === 429 ? 'Chat is busy. Please try again later.'
+    : status === 504 ? 'Chat timed out. Please try again.'
+    : 'Chat is temporarily unavailable. Please try again later.';
+  return jsonError(status, `${message} (CHAT-${reference})`, { 'X-Chat-Error': `CHAT-${reference}` });
+}
 
 async function failureCode(response) {
   if (!response.body) return 'EMPTY_BODY';
@@ -106,8 +116,8 @@ async function failureCode(response) {
       raw += decoder.decode(value, { stream: true });
     }
     const { error } = JSON.parse(raw + decoder.decode());
-    const reason = error?.details?.find(item => knownCodes.has(item?.reason))?.reason;
-    return reason || (knownCodes.has(error?.status) ? error.status : 'HTTP_ERROR');
+    const reason = error?.details?.find(item => errorLabels.has(item?.reason))?.reason;
+    return reason || (errorLabels.has(error?.status) ? error.status : 'HTTP_ERROR');
   } catch {
     return 'HTTP_ERROR';
   } finally {
@@ -137,13 +147,12 @@ export default async function handler(req) {
   catch (err) {
     return jsonError(err instanceof ClientError ? err.status : 400, err instanceof ClientError ? err.message : 'Invalid request.');
   }
-  const unavailable = status => jsonError(status, 'Chat is temporarily unavailable. Please try again later.');
   // Dashboard values may include the quotes from a copied .env line.
   const apiKey = process.env.GEMINI_API_KEY?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
-  if (!apiKey) return unavailable(503);
+  if (!apiKey) return unavailable(503, 'CONFIG');
   if (/\s|^GEMINI_API_KEY=/.test(apiKey)) {
     logFailure('none', 0, 'KEY_FORMAT');
-    return unavailable(503);
+    return unavailable(503, 'FORMAT');
   }
 
   const contents = messages.map(msg => ({
@@ -171,7 +180,8 @@ export default async function handler(req) {
       logFailure(MODEL, upstream.status, code);
       controller.abort();
       cleanup();
-      return unavailable(upstream.status === 429 ? 429 : 502);
+      const label = errorLabels.get(code) ?? (code === 'EMPTY_BODY' ? 'EMPTY' : 'HTTP');
+      return unavailable(upstream.status === 429 ? 429 : 502, `${upstream.status}-${label}`);
     }
     return streamReply(upstream, controller, cleanup);
   } catch {
@@ -179,7 +189,7 @@ export default async function handler(req) {
     if (!req.signal.aborted) logFailure(MODEL, 0, timedOut ? 'TIMEOUT' : 'NETWORK');
     controller.abort();
     cleanup();
-    return unavailable(timedOut ? 504 : 502);
+    return timedOut ? unavailable(504, 'TIMEOUT') : unavailable(502, 'NETWORK');
   }
 }
 
@@ -226,8 +236,9 @@ function streamReply(upstream, abortController, cleanup) {
         if (buffer.trim() && !cancelled) flushEvent(buffer);
         if (!outputChars && !cancelled) throw new Error('Empty response');
       } catch {
-        if (!cancelled) logFailure(MODEL, upstream.status, abortController.signal.aborted ? 'TIMEOUT' : 'STREAM_ERROR');
-        emit(JSON.stringify({ error: 'The response was interrupted. Please try again.' }));
+        const timedOut = abortController.signal.aborted;
+        if (!cancelled) logFailure(MODEL, upstream.status, timedOut ? 'TIMEOUT' : 'STREAM_ERROR');
+        emit(JSON.stringify({ error: 'The response was interrupted. Please try again.', code: timedOut ? 'CHAT-TIMEOUT' : 'CHAT-STREAM' }));
       } finally {
         abortController.abort();
         void reader.cancel().catch(() => {});
