@@ -29,7 +29,8 @@ async function renderEvents(fragment, publicRoot) {
     const watch = stream && ['https:', 'http:'].includes(stream.protocol)
       ? `<a class="button button-outline event-stream" href="${escapeHtml(stream.href).replaceAll('"', '&quot;')}" target="_blank" rel="noopener noreferrer">Watch stream <span aria-hidden="true">↗</span></a>`
       : '';
-    return `<article class="event-card" data-event-kind="${id}">
+    const flames = event.flames === true ? ' data-event-flames' : '';
+    return `<article class="event-card" data-event-kind="${id}"${flames}>
           <div class="event-top"><time datetime="${escapeHtml(event.date)}"><strong>${escapeHtml(day)}</strong><span>${months[Number(month) - 1]}<br>${escapeHtml(year)}</span></time><span class="event-category">${escapeHtml(label)}</span></div>
           <h3>${title}</h3><p class="event-location">${escapeHtml(event.location)}</p><p class="event-time">${escapeHtml(event.time)}</p>
           <details><summary>${escapeHtml(event.summary || 'Event details')} <span aria-hidden="true">+</span></summary>

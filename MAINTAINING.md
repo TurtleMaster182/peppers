@@ -26,6 +26,8 @@ Keep real robot files separate from the supplied demo models until their replace
 
 ## Change events
 
+Check **Special effect** on an event and save to add steady flames at the bottom of that card. Uncheck it to turn them off. The effect uses `"flames": true` in `public/data/events.json`, ignores scroll speed and page position, and respects reduced motion.
+
 Run `python3 scripts/edit-showcase.py --events` to add, edit, or delete upcoming events at `http://127.0.0.1:4175`. The editor saves to `public/data/events.json`. Refresh the website preview after saving. The site orders cards by date and scrolls horizontally when more than three match the current filter. Keep the draft notice until the schedule is confirmed.
 
 ## Edit the sponsors bar
