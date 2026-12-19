@@ -9,6 +9,8 @@
 .events-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .events-grid:has(> .event-card:nth-child(4 of .event-card:not([hidden]))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 56px) / 3); overflow-x: auto; padding-bottom: 12px; scrollbar-color: var(--accent) var(--surface); }
 .event-card { border: 1px solid var(--line); background: var(--surface); padding: 30px; }
+.event-card[data-event-flames] { position: relative; isolation: isolate; }
+.event-card > .heat-flames { position: absolute; z-index: -1; max-height: 100%; }
 .event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 28px; }
 .event-top time { display: flex; align-items: center; gap: 9px; }
 .event-top time strong { font-family: 'ROG', Archivo, Arial, sans-serif; font-size: 45px; font-weight: 800; line-height: 1; letter-spacing: -.06em; color: var(--accent); }

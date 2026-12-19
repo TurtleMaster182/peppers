@@ -135,6 +135,7 @@ def editor_page(data, group, index, revision, token, notice, confirm_delete):
       <label class="checkbox"><input type="checkbox" name="open" value="1"{checked}> Show as an open slot</label>
 """
         elif is_event:
+            checked = " checked" if entry.get("flames") is True else ""
             entry_fields = f"""
       <label for="type">Category</label>
       <input id="type" name="type" type="text" value="{kind}" required>
@@ -146,6 +147,7 @@ def editor_page(data, group, index, revision, token, notice, confirm_delete):
       <input id="time" name="time" value="{value('time')}" placeholder="e.g. 09:00–17:00 or All day">
       <label for="stream">Livestream URL (optional)</label>
       <input id="stream" name="stream" type="url" value="{value('stream')}" placeholder="https://…">
+      <label class="checkbox"><input type="checkbox" name="flames" value="1"{checked}> Special effect — flames along the bottom of this card</label>
 """
         form = f"""
     <form method="post" action="/">
@@ -313,6 +315,7 @@ class EditorHandler(BaseHTTPRequestHandler):
                     fields["width"] = int(width)
                 fields["open"] = params.get("open") == "1"
             if action == "save" and is_event:
+                fields["flames"] = params.get("flames") == "1"
                 try:
                     if date.fromisoformat(fields["date"]).isoformat() != fields["date"]:
                         raise ValueError

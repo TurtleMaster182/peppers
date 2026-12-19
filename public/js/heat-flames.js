@@ -54,43 +54,89 @@ export function spreadFire(fire, columns, rows, random = Math.random) {
   }
 }
 
-export function initHeatFlames() {
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const colors = new Uint32Array(FLAME_PALETTE.map(([r, g, b, a]) => (a << 24) | (b << 16) | (g << 8) | r));
+
+// The page and the cards share the same simulation, but each has its own heat grid.
+function createFlames() {
   const canvas = document.createElement('canvas');
   canvas.className = 'heat-flames';
   canvas.setAttribute('aria-hidden', 'true');
+  canvas.height = ROWS;
+  canvas.style.height = `${ROWS * CELL}px`;
   const context = canvas.getContext('2d');
   if (!context) return;
-  const colors = new Uint32Array(FLAME_PALETTE.map(([r, g, b, a]) => (a << 24) | (b << 16) | (g << 8) | r));
-  const footer = document.querySelector('.site-footer');
-  let columns = 0, fire, pixels, view, frame, last = 0, base = flameIntensity(0), flare = 0, stopScroll;
+  let columns = 0, fire, pixels, view;
 
-  function resize() {
-    // Stretched to the viewport width (cells stay within a fraction of a pixel of 5 px).
-    columns = Math.ceil(window.innerWidth / CELL);
+  function resize(width) {
+    const next = Math.ceil(width / CELL);
+    if (!next || next === columns) return;
+    columns = next;
     canvas.width = columns;
-    canvas.height = ROWS;
-    canvas.style.height = `${ROWS * CELL}px`;
     fire = new Uint8Array(columns * ROWS);
     pixels = context.createImageData(columns, ROWS);
     view = new Uint32Array(pixels.data.buffer);
   }
 
-  function draw(now) {
-    frame = requestAnimationFrame(draw);
-    if (now - last < STEP_MS) return;
-    last = now;
-    feedFire(fire, columns, ROWS, Math.min(1, base + flare));
-    flare *= 0.9;
+  function draw(intensity) {
+    if (!columns) return;
+    feedFire(fire, columns, ROWS, intensity);
     spreadFire(fire, columns, ROWS);
     for (let i = 0; i < fire.length; i++) view[i] = colors[fire[i]];
     context.putImageData(pixels, 0, 0);
   }
 
+  return { canvas, resize, draw };
+}
+
+export function initHeatFlames() {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const page = createFlames();
+  if (!page) return;
+  const footer = document.querySelector('.site-footer');
+  const cards = new Map();
+  const visible = new Set();
+  let frame, last = 0, base = flameIntensity(0), flare = 0, stopScroll;
+
+  function resize() {
+    page.resize(window.innerWidth);
+    for (const effect of visible) effect.resize(effect.canvas.clientWidth);
+  }
+
+  // Filters and horizontal scrolling can hide cards or change their widths.
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      const effect = cards.get(target);
+      if (!effect) continue;
+      if (isIntersecting) {
+        effect.resize(target.clientWidth);
+        visible.add(effect);
+      } else {
+        visible.delete(effect);
+      }
+    }
+  });
+
+  function draw(now) {
+    frame = requestAnimationFrame(draw);
+    if (now - last < STEP_MS) return;
+    last = now;
+    page.draw(Math.min(1, base + flare));
+    flare *= 0.9;
+    // Full fire on cards, independent of scroll progress, velocity and footer position.
+    for (const effect of visible) effect.draw(1);
+  }
+
   function start() {
     if (frame !== undefined) return;
     resize();
-    document.body.append(canvas);
+    document.body.append(page.canvas);
+    for (const card of document.querySelectorAll('[data-event-flames]')) {
+      const effect = createFlames();
+      if (!effect) continue;
+      card.append(effect.canvas);
+      cards.set(effect.canvas, effect);
+      observer.observe(effect.canvas);
+    }
     window.addEventListener('resize', resize);
     stopScroll = onScroll(({ progress, velocity }) => {
       const box = footer?.getBoundingClientRect();
@@ -106,7 +152,11 @@ export function initHeatFlames() {
     frame = undefined;
     stopScroll?.();
     window.removeEventListener('resize', resize);
-    canvas.remove();
+    page.canvas.remove();
+    observer.disconnect();
+    for (const canvas of cards.keys()) canvas.remove();
+    cards.clear();
+    visible.clear();
   }
 
   if (!motion.matches) start();
