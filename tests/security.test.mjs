@@ -119,6 +119,49 @@ test('transient failure can fall back once', async () => {
   assert.match(await res.text(), /Team 19044/);
   assert.equal(calls.length, 2);
 });
+test('a pasted key is trimmed and a missing model tries the alternate model', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const calls = mockServices(url => url.includes('gemini-3.1-flash-lite:')
+    ? Response.json({ error: { status: 'NOT_FOUND' } }, { status: 404 })
+    : provider('Gemini reply'));
+  process.env.GEMINI_API_KEY = '  "test-secret-never-echo"\n';
+  const response = await handler(request(undefined, { 'x-chat-fallback': 'faq' }));
+  assert.match(await response.text(), /Gemini reply/);
+  assert.equal(calls.length, 2);
+  assert.notEqual(calls[0].url, calls[1].url);
+  for (const { options } of calls) assert.equal(options.headers['x-goog-api-key'], 'test-secret-never-echo');
+  assert.equal(warn.mock.calls[0].arguments[1].code, 'NOT_FOUND');
+});
+test('key errors are classified in logs without leaking sensitive details', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const calls = mockServices(() => Response.json({ error: {
+    status: 'PERMISSION_DENIED', message: 'private details',
+    details: [{ reason: 'unsafe untrusted string' }, { reason: 'API_KEY_HTTP_REFERRER_BLOCKED' }],
+  } }, { status: 403 }));
+  const res = await handler(request({ messages: [{ role: 'user', content: 'hi' }] }, { 'x-chat-fallback': 'faq' }));
+  const text = await res.text();
+  assert.equal(calls.length, 1);
+  assert.equal(res.status, 200);
+  assert.match(text, /"source":"faq"/);
+  assert.doesNotMatch(text, /BLOCKED|private|secret/);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(warn.mock.calls[0].arguments[1], {
+    model: 'gemini-3.1-flash-lite', status: 403, code: 'API_KEY_HTTP_REFERRER_BLOCKED',
+  });
+  assert.doesNotMatch(JSON.stringify(warn.mock.calls[0].arguments), /private|untrusted|secret|\bhi\b/);
+});
+test('malformed key values never leave the server and unknown diagnostics stay private', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const calls = mockServices(() => Response.json({ error: { status: 'private diagnostic' } }, { status: 400 }));
+  process.env.GEMINI_API_KEY = 'GEMINI_API_KEY=test-secret';
+  assert.equal((await handler(request())).status, 503);
+  assert.equal(calls.length, 0);
+  assert.equal(warn.mock.calls[0].arguments[1].code, 'KEY_FORMAT');
+  configure();
+  assert.equal((await handler(request())).status, 502);
+  assert.equal(calls.length, 1);
+  assert.equal(warn.mock.calls[1].arguments[1].code, 'HTTP_ERROR');
+});
 test('stream cap returns a sanitized interruption', async () => {
   mockServices(() => new Response('x'.repeat(262145)));
   const res = await handler(request());

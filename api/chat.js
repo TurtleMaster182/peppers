@@ -82,11 +82,46 @@ function buildTeamContext(info) {
 
 const TEAM_CONTEXT = buildTeamContext(TEAM_INFO);
 
-// Primary model and fallback models in order of priority
-const MODELS = [
-  'gemini-3.6-flash',
-  'gemini-3.1-flash-lite'
-];
+// Start with a simple Flash-Lite request. Keep the second model for transient
+// failures or a model that isn't available to this project.
+const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+
+// Only report known codes, never upstream messages, prompts, headers or keys.
+const knownCodes = new Set([
+  'API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_SERVICE_BLOCKED',
+  'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED',
+  'SERVICE_DISABLED', 'BILLING_DISABLED', 'CONSUMER_INVALID',
+  'INVALID_ARGUMENT', 'FAILED_PRECONDITION', 'PERMISSION_DENIED',
+  'UNAUTHENTICATED', 'NOT_FOUND', 'RESOURCE_EXHAUSTED', 'UNAVAILABLE', 'INTERNAL',
+]);
+
+async function failureCode(response) {
+  if (!response.body) return 'EMPTY_BODY';
+  const reader = response.body.getReader();
+  try {
+    let raw = '', bytes = 0;
+    const decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 16384) return 'HTTP_ERROR';
+      raw += decoder.decode(value, { stream: true });
+    }
+    const { error } = JSON.parse(raw + decoder.decode());
+    const reason = error?.details?.find(item => knownCodes.has(item?.reason))?.reason;
+    return reason || (knownCodes.has(error?.status) ? error.status : 'HTTP_ERROR');
+  } catch {
+    return 'HTTP_ERROR';
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
+}
+
+function logFailure(model, status, code) {
+  console.warn('[chat] Gemini request failed', { model, status, code });
+}
+
 export const config = {
   runtime: 'edge',
 };
@@ -112,8 +147,13 @@ export default async function handler(req) {
   const unavailable = status => fallback
     ? new Response(`data: ${JSON.stringify(fallback())}\n\ndata: [DONE]\n\n`, { headers: streamHeaders })
     : jsonError(status, 'Chat is temporarily unavailable. Please try again later.');
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  // Dashboard values may include the quotes from a copied .env line.
+  const apiKey = process.env.GEMINI_API_KEY?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
   if (!apiKey) return unavailable(503);
+  if (/\s|^GEMINI_API_KEY=/.test(apiKey)) {
+    logFailure('none', 0, 'KEY_FORMAT');
+    return unavailable(503);
+  }
 
   const contents = messages.map(msg => ({
     role: msg.role === 'assistant' ? 'model' : 'user', parts: [{ text: msg.content }],
@@ -135,19 +175,22 @@ export default async function handler(req) {
         method: 'POST', redirect: 'error', signal: controller.signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: TEAM_CONTEXT }] }, contents,
-          generationConfig: { maxOutputTokens: 500, thinkingConfig: { thinkingLevel: 'MINIMAL' } } }),
+          generationConfig: { maxOutputTokens: 500 } }),
       });
       if (!upstream.ok || !upstream.body) {
         lastStatus = upstream.status === 429 ? 429 : 502;
-        await upstream.body?.cancel();
+        const code = await failureCode(upstream);
+        logFailure(model, upstream.status, code);
         controller.abort();
         cleanup();
-        if ([400, 401, 403].includes(upstream.status)) break;
+        const retryable = upstream.ok || upstream.status >= 500 || [404, 408, 429].includes(upstream.status);
+        if (req.signal.aborted || !retryable) break;
         continue;
       }
       return streamReply(upstream, controller, cleanup, fallback);
     } catch {
       lastStatus = controller.signal.aborted ? 504 : 502;
+      if (!req.signal.aborted) logFailure(model, 0, controller.signal.aborted ? 'TIMEOUT' : 'NETWORK');
       controller.abort();
       cleanup();
       if (req.signal.aborted) break;

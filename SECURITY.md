@@ -5,7 +5,7 @@
 Configure this **server-side** Vercel environment variable for the intended
 Preview/Production environment, then redeploy:
 
-- `GEMINI_API_KEY`: the existing Google API key.
+- `GEMINI_API_KEY` holds just the Gemini API key from Google AI Studio.
 
 Never add these values to public JavaScript or commits. `.env*` and `.vercel/`
 are ignored; `.env.example` contains names only. If a credential was previously
@@ -16,6 +16,20 @@ answers from public team facts without contacting Gemini. The same fallback
 is available if the provider fails before returning text. These replies carry
 `source: "faq"` and the widget labels them **Team FAQ**. Clients that omit
 the header still receive HTTP 503 when the key is missing.
+
+## Diagnose a 502 or unexpected FAQ reply
+
+In the runtime logs for the deployment you tested, filter for `[chat] Gemini request failed`.
+Each unsuccessful attempt records the model, upstream HTTP status (0 if no
+response arrived), and a code from a fixed list. Check the last attempt.
+
+- `KEY_FORMAT` means the value contains whitespace or an assignment. Paste only the key value.
+- `API_KEY_INVALID` or `API_KEY_EXPIRED` means to check the key in Google AI Studio.
+- For `PERMISSION_DENIED`, `SERVICE_DISABLED`, or a blocked key, check Gemini API access and the key's server-side restrictions for its Google project.
+- For `NOT_FOUND`, check model availability. A missing first model triggers one attempt with the alternate model.
+- For `RESOURCE_EXHAUSTED`, check usage and quota. For `NETWORK` or `TIMEOUT`, check connectivity and provider availability.
+
+After changing a Vercel variable, redeploy the affected environment. Share only the model, status, and code when reporting a failure.
 
 ## Enforced boundaries
 
