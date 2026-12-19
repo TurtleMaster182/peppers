@@ -1,7 +1,5 @@
 /* Introduction and featured robot. */
-.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 7vw; align-items: center; padding-block: clamp(88px, 11vw, 168px); }
-/* Let the mission section handle the gap when it follows the hero. */
-.hero:has(+ .mission-section) { padding-block-end: 0; }
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 7vw; align-items: center; padding-block: var(--section-padding); }
 .hero-copy > .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-bottom: 27px; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .eyebrow-divider { opacity: .4; }

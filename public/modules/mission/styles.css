@@ -1,5 +1,4 @@
 /* Who we are: team, mission, FTC, and quick facts. Keep this module’s responsive rules here too. */
-.hero + .mission-section { padding-block-start: clamp(48px, 6vw, 88px); }
 .mission-section .section-heading { align-items: center; }
 .mission-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3.5vw, 48px); }
 .mission-card { border-top: 2px solid var(--accent); padding-top: 24px; }

@@ -1,6 +1,7 @@
 /* Footer. Keep this module’s responsive rules here too. */
 .site-footer a:hover { color: var(--accent-2); }
-.site-footer { padding-block: 55px 70px; display: grid; grid-template-columns: 1.5fr .8fr 1fr; gap: 35px; }
+/* Leave room below the footer links for the flames. */
+.site-footer { padding-block: var(--section-padding) 150px; display: grid; grid-template-columns: 1.5fr .8fr 1fr; gap: 35px; }
 .site-footer > div { min-width: 0; }
 .site-footer h2 { font-size: 22px; line-height: 1.2; margin-top: 24px; }
 .site-footer h3 { font-size: 14px; margin-bottom: 22px; }
@@ -17,12 +18,8 @@
   .site-footer > div:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 460px) {
-  .site-footer { grid-template-columns: 1fr; padding-bottom: 100px; }
+  .site-footer { grid-template-columns: 1fr; }
 }
-/* Large logo and extra room at the bottom for the flames (js/heat-flames.js). */
+/* Large logo */
 .footer-brand { font-size: 27px; gap: 12px; }
 .footer-brand .brand-mark { width: 40px; height: 40px; }
-.site-footer { padding-bottom: 150px; }
-@media (max-width: 460px) {
-  .site-footer { padding-bottom: 150px; }
-}
