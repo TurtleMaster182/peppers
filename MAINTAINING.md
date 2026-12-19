@@ -42,7 +42,7 @@ The editor saves to `public/data/sponsors.json` and rebuilds the homepage and st
 
 In `public/modules/sponsors/section.html`:
 
-- **Newsletter button** (`data-newsletter`, in `public/modules/contact/section.html`): replace its `href` with the real newsletter sign-up page (Mailchimp, Substack, Buttondown…). Until then it opens an email.
+- **Newsletter button** (`data-newsletter`, in `public/modules/contact/section.html`) links to the Google sign-up form.
 - **Monthly support button** (`data-subscribe`): replace its `href` with the real subscription or donation page (Patreon, Stripe, Revolut, bank page…). Until then it opens an email.
 - **Benefits table**: one `<tr>` per benefit, one cell per tier (Mild, Hot, Extra hot, Inferno). Use the existing "Included"/"Not included" cells or plain text. Every row must have one cell per tier; `npm test` checks this. The tiers are a proposal — confirm them with the team and add contribution amounts if you want them public.
 
