@@ -1,5 +1,6 @@
 import { ClientError, jsonError, readMessages } from '../lib/chat-security.mjs';
 import { TEAM_INFO } from '../lib/team-info.mjs';
+import { faqReply } from '../lib/chat-faq.mjs';
 
 // Assembles TEAM_INFO into the single system-instruction string Gemini
 // actually receives. Edit lib/team-info.mjs, not this function.
@@ -83,7 +84,7 @@ const TEAM_CONTEXT = buildTeamContext(TEAM_INFO);
 
 // Primary model and fallback models in order of priority
 const MODELS = [
-  'gemini-3.5-flash',
+  'gemini-3.6-flash',
   'gemini-3.1-flash-lite'
 ];
 export const config = {
@@ -104,7 +105,15 @@ export default async function handler(req) {
   catch (err) {
     return jsonError(err instanceof ClientError ? err.status : 400, err instanceof ClientError ? err.message : 'Invalid request.');
   }
-  if (!process.env.GEMINI_API_KEY) return jsonError(503, 'Chat is temporarily unavailable.');
+  // The widget opts in. Other API clients retain the original HTTP error responses.
+  const fallback = req.headers.get('x-chat-fallback') === 'faq'
+    ? () => ({ text: faqReply(messages.at(-1).content), source: 'faq' })
+    : null;
+  const unavailable = status => fallback
+    ? new Response(`data: ${JSON.stringify(fallback())}\n\ndata: [DONE]\n\n`, { headers: streamHeaders })
+    : jsonError(status, 'Chat is temporarily unavailable. Please try again later.');
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return unavailable(503);
 
   const contents = messages.map(msg => ({
     role: msg.role === 'assistant' ? 'model' : 'user', parts: [{ text: msg.content }],
@@ -124,9 +133,9 @@ export default async function handler(req) {
       if (req.signal.aborted) throw new Error('Disconnected');
       const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST', redirect: 'error', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: TEAM_CONTEXT }] }, contents,
-          generationConfig: { maxOutputTokens: 500 } }),
+          generationConfig: { maxOutputTokens: 500, thinkingConfig: { thinkingLevel: 'MINIMAL' } } }),
       });
       if (!upstream.ok || !upstream.body) {
         lastStatus = upstream.status === 429 ? 429 : 502;
@@ -136,7 +145,7 @@ export default async function handler(req) {
         if ([400, 401, 403].includes(upstream.status)) break;
         continue;
       }
-      return streamReply(upstream, controller, cleanup);
+      return streamReply(upstream, controller, cleanup, fallback);
     } catch {
       lastStatus = controller.signal.aborted ? 504 : 502;
       controller.abort();
@@ -145,10 +154,15 @@ export default async function handler(req) {
     }
   }
   // Never return provider error bodies, configuration details, or credentials.
-  return jsonError(lastStatus, 'Chat is temporarily unavailable. Please try again later.');
+  return unavailable(lastStatus);
 }
 
-function streamReply(upstream, abortController, cleanup) {
+const streamHeaders = {
+  'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform',
+  'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no',
+};
+
+function streamReply(upstream, abortController, cleanup, fallback) {
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
@@ -162,7 +176,7 @@ function streamReply(upstream, abortController, cleanup) {
         if (!data || data === '[DONE]') return;
         const parsed = JSON.parse(data);
         const parts = parsed?.candidates?.[0]?.content?.parts || [];
-        const text = parts.filter(part => typeof part.text === 'string').map(part => part.text).join('');
+        const text = parts.filter(part => !part.thought && typeof part.text === 'string').map(part => part.text).join('');
         outputChars += text.length;
         if (outputChars > 16000) throw new Error('Output limit');
         if (text) emit(JSON.stringify({ text }));
@@ -183,8 +197,10 @@ function streamReply(upstream, abortController, cleanup) {
         }
         buffer += decoder.decode();
         if (buffer.trim() && !cancelled) flushEvent(buffer);
+        if (!outputChars && !cancelled && fallback) emit(JSON.stringify(fallback()));
       } catch {
-        emit(JSON.stringify({ error: 'The response was interrupted. Please try again.' }));
+        if (!outputChars && fallback) emit(JSON.stringify(fallback()));
+        else emit(JSON.stringify({ error: 'The response was interrupted. Please try again.' }));
       } finally {
         abortController.abort();
         void reader.cancel().catch(() => {});
@@ -199,8 +215,5 @@ function streamReply(upstream, abortController, cleanup) {
       cleanup();
     },
   });
-  return new Response(stream, { headers: {
-    'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform',
-    'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no',
-  } });
+  return new Response(stream, { headers: streamHeaders });
 }

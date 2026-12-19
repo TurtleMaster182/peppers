@@ -1,5 +1,4 @@
 // Chat widget logic. Include this + chat-widget.css on any page you want the bot on.
-// EDIT the API_URL below once you know your Vercel deployment URL.
 
 (function () {
   const API_URL = "/api/chat"; // if hosted on the same Vercel project, this works as-is
@@ -95,12 +94,13 @@
     sendBtn.disabled = true;
     inputEl.disabled = true;
 
-    // Add user message to UI and history
+    // Keep only completed exchanges in history. Trim whole pairs so each
+    // request still starts with a user message after long conversations.
     addMessage("user", text);
-    state.messages.push({ role: "user", content: text });
-    // Bound transmitted history as well as server-side context.
-    state.messages = state.messages.slice(-10);
-    while (state.messages.reduce((sum, msg) => sum + msg.content.length, 0) > 8000) state.messages.shift();
+    const messages = [...state.messages, { role: "user", content: text }];
+    while (messages.length > 10 || messages.reduce((sum, msg) => sum + msg.content.length, 0) > 8000) {
+      messages.splice(0, 2);
+    }
     while (messagesEl.children.length > 60) messagesEl.firstElementChild.remove();
 
     // Create empty bot message container with typing state
@@ -114,8 +114,8 @@
       const res = await fetch(API_URL, {
         signal: controller.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: state.messages }),
+        headers: { "Content-Type": "application/json", "X-Chat-Fallback": "faq" },
+        body: JSON.stringify({ messages }),
       });
 
       if (!res.ok) {
@@ -133,22 +133,22 @@
         throw new Error(serverMessage || `Request failed (HTTP ${res.status})`);
       }
 
-      botMsgEl.classList.remove("typing");
-
       reader = res.body.getReader();
       const decoder = new TextDecoder();
       let fullReply = "";
       let buffer = "";
+      let completed = false;
+      let fromFaq = false;
 
       // Stream processing loop.
       // Server sends clean single-line events: "data: {\"text\":\"...\"}\n\n"
       // (or "data: [DONE]\n\n" as a sentinel), so we split on the blank-line
       // event separator rather than on individual "\n" characters.
-      while (true) {
+      while (!completed) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        buffer += decoder.decode(value, { stream: true });
+        buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
 
         let sepIndex;
         while ((sepIndex = buffer.indexOf("\n\n")) !== -1) {
@@ -159,7 +159,7 @@
           if (!line.startsWith("data: ")) continue;
 
           const rawData = line.slice(6).trim();
-          if (rawData === "[DONE]") continue;
+          if (rawData === "[DONE]") { completed = true; break; }
 
           let parsed;
           try { parsed = JSON.parse(rawData); } catch { continue; }
@@ -167,19 +167,17 @@
           const textChunk = typeof parsed.text === 'string' ? parsed.text : '';
           if (fullReply.length + textChunk.length > 16000) throw new Error('Response exceeded the size limit.');
           if (textChunk) {
+            botMsgEl.classList.remove("typing");
+            fromFaq ||= parsed.source === "faq";
             fullReply += textChunk;
-            botMsgEl.textContent = fullReply;
+            botMsgEl.textContent = fromFaq ? "Team FAQ\n" + fullReply : fullReply;
             messagesEl.scrollTop = messagesEl.scrollHeight;
           }
         }
       }
 
-      // Commit finalized message to chat history state
-      if (fullReply) {
-        state.messages.push({ role: "assistant", content: fullReply.slice(0, 2000) });
-      } else {
-        botMsgEl.textContent = "Sorry, no response generated.";
-      }
+      if (!completed || !fullReply.trim()) throw new Error("The response was interrupted. Please try again.");
+      if (!fromFaq) state.messages = [...messages, { role: "assistant", content: fullReply.slice(0, 2000) }];
     } catch (err) {
       botMsgEl.classList.remove("typing");
       // Show the specific reason when we have one (from the server's JSON

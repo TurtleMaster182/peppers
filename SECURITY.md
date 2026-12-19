@@ -11,8 +11,11 @@ Never add these values to public JavaScript or commits. `.env*` and `.vercel/`
 are ignored; `.env.example` contains names only. If a credential was previously
 published, deleting the file does not revoke the credential: rotate it.
 
-Chat returns a generic 503 without calling Gemini if the API key is missing.
-The rest of the site still works. No database is required.
+The website sends `X-Chat-Fallback: faq`. If the key is missing, the endpoint
+answers from public team facts without contacting Gemini. The same fallback
+is available if the provider fails before returning text. These replies carry
+`source: "faq"` and the widget labels them **Team FAQ**. Clients that omit
+the header still receive HTTP 503 when the key is missing.
 
 ## Enforced boundaries
 

@@ -152,18 +152,23 @@ test('split CRLF SSE and multiple text parts survive parsing', async () => {
   mockServices(() => new Response(new ReadableStream({ start(c) { for (const s of chunks) c.enqueue(new TextEncoder().encode(s)); c.close(); } })));
   assert.match(await (await handler(request())).text(), /"text":"AB"/);
 });
-test('widget blocks repeated Enter and renders untrusted HTML as text', async () => {
+function widget(fetch) {
   const els = new Map();
   const element = () => ({ children: [], value: '', listeners: {}, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute() {}, focus() {}, appendChild(el) { this.children.push(el); },
     addEventListener(type, fn) { this.listeners[type] = fn; },
     querySelector(id) { if (!els.has(id)) els.set(id, element()); return els.get(id); },
   });
-  let fetchCount = 0, release;
   const context = { document: { createElement: element, body: element() }, AbortController, TextDecoder, setTimeout, clearTimeout,
-    fetch: () => { fetchCount++; return new Promise(resolve => { release = resolve; }); },
+    fetch,
   };
   vm.runInNewContext(readFileSync(new URL('../public/chat-widget.js', import.meta.url), 'utf8'), context);
+  return els;
+}
+
+test('widget blocks repeated Enter and renders untrusted HTML as text', async () => {
+  let fetchCount = 0, release;
+  const els = widget(() => { fetchCount++; return new Promise(resolve => { release = resolve; }); });
   const input = els.get('#ftc-chat-input');
   input.value = '<img src=x onerror=alert(1)>';
   const first = els.get('#ftc-chat-send').listeners.click();
@@ -176,4 +181,59 @@ test('widget blocks repeated Enter and renders untrusted HTML as text', async ()
   release(new Response('data: {"text":"ok"}\n\ndata: [DONE]\n\n'));
   await first;
   assert.equal(input.disabled, false);
+});
+
+test('widget gets public FAQ answers with no key and no provider requests', async () => {
+  const calls = mockServices();
+  delete process.env.GEMINI_API_KEY;
+  const els = widget((path, options) => handler(new Request('https://site.example' + path, options)));
+  for (const [question, answer] of [
+    ['hu', /Hi!/], ['How can I join?', /only at school/], ['Când vă întâlniți?', /20:00/],
+    ['Who are your sponsors?', /Heaven Solutions/], ['What is the team number?', /19044/],
+    ['Unlisted fact', /contact@peppers-robotics.ro/],
+  ]) {
+    els.get('#ftc-chat-input').value = question;
+    await els.get('#ftc-chat-send').listeners.click();
+    const reply = els.get('#ftc-chat-messages').children.at(-1).textContent;
+    assert.match(reply, /^Team FAQ\n/);
+    assert.match(reply, answer);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('fallback still validates requests and does not expose upstream diagnostics', async () => {
+  const headers = { 'x-chat-fallback': 'faq' };
+  const calls = mockServices(() => new Response('private provider diagnostic', { status: 403 }));
+  assert.equal((await handler(request(null, headers))).status, 400);
+  assert.equal((await handler(request(undefined, { ...headers, origin: 'https://other.example' }))).status, 403);
+  assert.equal(calls.length, 0);
+  const text = await (await handler(request(undefined, headers))).text();
+  assert.match(text, /19044/);
+  assert.doesNotMatch(text, /private|diagnostic|secret/);
+  mockServices(() => provider(''));
+  assert.match(await (await handler(request(undefined, headers))).text(), /"source":"faq"/);
+  mockServices(() => provider('Live answer'));
+  const live = await (await handler(request(undefined, headers))).text();
+  assert.match(live, /Live answer/);
+  assert.doesNotMatch(live, /"source":"faq"/);
+});
+
+test('failed and partial turns stay out of subsequent requests, even in long conversations', async () => {
+  const requests = [];
+  const els = widget(async (_, options) => {
+    requests.push(JSON.parse(options.body).messages);
+    if (requests.length === 1) return new Response('oops', { status: 502 });
+    if (requests.length === 2) return new Response('data: {"text":"partial"}\n\n');
+    return new Response('data: {"text":"answer"}\r\n\r\ndata: [DONE]\r\n\r\n');
+  });
+  for (let i = 0; i < 10; i++) {
+    els.get('#ftc-chat-input').value = 'question ' + i;
+    await els.get('#ftc-chat-send').listeners.click();
+  }
+  assert.equal(requests[2].length, 1);
+  assert.equal(requests.at(-1).length, 9);
+  for (const turn of requests) {
+    assert.ok(turn.length <= 10);
+    turn.forEach((msg, i) => assert.equal(msg.role, i % 2 ? 'assistant' : 'user'));
+  }
 });
