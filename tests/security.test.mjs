@@ -2,9 +2,10 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import handler from '../api/chat.js';
+import chat from '../api/chat.js';
 import { readMessages } from '../lib/chat-security.mjs';
 
+const handler = chat.fetch;
 const realFetch = globalThis.fetch;
 const savedEnv = { ...process.env };
 afterEach(() => { globalThis.fetch = realFetch; process.env = { ...savedEnv }; });
@@ -126,13 +127,63 @@ for (const status of [404, 429, 503]) {
     assert.deepEqual(Object.keys(await response.json()), ['error']);
   });
 }
-test('quotes and whitespace are removed from a pasted key', async () => {
+test('pasted keys are cleaned before constructing real HTTP headers', async () => {
+  for (const key of ['  "test-key"\n', '“test-key”', '‘test-key’', 'test-\u200bkey\u2060']) {
+    const calls = mockServices((url, options) => {
+      const req = new Request(url, options);
+      assert.equal(req.headers.get('x-goog-api-key'), 'test-key');
+      return provider();
+    });
+    process.env.GEMINI_API_KEY = key;
+    const response = await handler(request());
+    assert.match(await response.text(), /Team 19044/);
+    assert.equal(calls.length, 1);
+  }
+});
+test('invalid header characters are caught before calling Gemini', async t => {
+  t.mock.method(console, 'warn', () => {});
   const calls = mockServices();
-  process.env.GEMINI_API_KEY = '  "test-secret-never-echo"\n';
+  for (const key of ['bad\nheader', 'private…key', 'key\\n', '“unmatched']) {
+    process.env.GEMINI_API_KEY = key;
+    const response = await handler(request());
+    assert.equal(response.headers.get('x-chat-error'), 'CHAT-FORMAT');
+    assert.doesNotMatch(await response.text(), /private|unmatched/);
+  }
+  assert.equal(calls.length, 0);
+});
+test('network references are fixed labels and never contain exception details', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  for (const [code, label] of [
+    ['ENOTFOUND', 'DNS'], ['ECONNREFUSED', 'CONNECT'], ['ECONNRESET', 'RESET'],
+    ['ERR_TLS_CERT_ALTNAME_INVALID', 'TLS'], ['UND_ERR_CONNECT_TIMEOUT', 'TIMEOUT'],
+    ['private diagnostic', 'NETWORK'],
+  ]) {
+    const calls = mockServices(() => { throw new TypeError('private request', { cause: { code } }); });
+    const response = await handler(request());
+    assert.equal(response.headers.get('x-chat-error'), 'CHAT-' + label);
+    assert.equal(response.status, label === 'TIMEOUT' ? 504 : 502);
+    assert.equal(calls.length, 1);
+    assert.doesNotMatch(await response.text(), /private|test-secret/);
+    assert.doesNotMatch(JSON.stringify(warn.mock.calls.at(-1).arguments), /private|test-secret/);
+  }
+});
+test('a provider redirect is never followed with the key', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const calls = mockServices(() => Response.redirect('https://elsewhere.example/', 307));
   const response = await handler(request());
-  assert.match(await response.text(), /Team 19044/);
+  assert.equal(response.headers.get('x-chat-error'), 'CHAT-REDIRECT');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].options.headers['x-goog-api-key'], 'test-secret-never-echo');
+  assert.equal(calls[0].options.redirect, 'manual');
+  assert.doesNotMatch(await response.text(), /elsewhere|test-secret/);
+});
+test('a locked response stream is distinguished from a network failure', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const upstream = provider();
+  const reader = upstream.body.getReader();
+  mockServices(() => upstream);
+  const response = await handler(request());
+  assert.equal(response.headers.get('x-chat-error'), 'CHAT-RESPONSE');
+  await reader.cancel();
 });
 test('key errors are classified in logs without leaking sensitive details', async t => {
   const warn = t.mock.method(console, 'warn', () => {});

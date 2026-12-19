@@ -23,7 +23,10 @@ Only fixed labels and numeric HTTP statuses appear in these references.
 - `CHAT-CONFIG` or `CHAT-FORMAT` means the deployment has no usable key.
 - In `CHAT-403-REFERRER`, the number is the upstream HTTP status. Check the key's referrer restrictions for server use. Other labels include `IP`, `SERVICE`, `ACCESS`, `AUTH`, `EXPIRED`, `MODEL`, and `QUOTA`.
 - `CHAT-502-HTTP` means the provider returned 502 without a recognized reason. `CHAT-HTTP-502` means the browser received a 502 without a usable API error message.
-- `CHAT-CONNECTION` and `CHAT-CLIENT-TIMEOUT` describe browser failures. `CHAT-NETWORK` and `CHAT-TIMEOUT` describe server failures. `CHAT-STREAM` means the answer did not finish normally.
+- `CHAT-CONNECTION` and `CHAT-CLIENT-TIMEOUT` describe browser failures.
+- `CHAT-DNS`, `CHAT-CONNECT`, `CHAT-TLS`, `CHAT-RESET`, and `CHAT-TIMEOUT` indicate a server lookup, connection, certificate, socket reset, or timeout error. `CHAT-NETWORK` covers other fetch failures.
+- `CHAT-REDIRECT` means the provider redirected the request. The server stops before sending credentials to another location.
+- `CHAT-RESPONSE` means the server received a response but could not open it. `CHAT-STREAM` means the answer did not finish normally.
 
 In the runtime logs for the deployment you tested, filter for `[chat] Gemini request failed`.
 Each unsuccessful attempt records the model, upstream HTTP status (0 if no
