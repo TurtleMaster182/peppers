@@ -129,11 +129,34 @@ function logFailure(model, status, code) {
   console.warn('[chat] Gemini request failed', { model, status, code });
 }
 
-export const config = {
-  runtime: 'edge',
-};
+// Use the Node.js web handler for both Vercel and the local preview.
+export default { fetch: handler };
 
-export default async function handler(req) {
+function readApiKey() {
+  // Pasting from a formatted document can add invisible separators or curly
+  // quotes. Neither can occur in an API key or be sent in an HTTP header.
+  return (process.env.GEMINI_API_KEY ?? '')
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .trim()
+    .replace(/^(['"])(.*)\1$/, '$2')
+    .replace(/^“(.*)”$|^‘(.*)’$/, '$1$2')
+    .trim();
+}
+
+function connectionCode(error) {
+  const code = error?.cause?.code ?? error?.code;
+  switch (code) {
+    case 'ENOTFOUND': case 'EAI_AGAIN': return 'DNS';
+    case 'ECONNREFUSED': case 'ENETUNREACH': case 'EHOSTUNREACH': return 'CONNECT';
+    case 'ECONNRESET': case 'UND_ERR_SOCKET': return 'RESET';
+    case 'UND_ERR_CONNECT_TIMEOUT': case 'UND_ERR_HEADERS_TIMEOUT': case 'ETIMEDOUT': return 'TIMEOUT';
+    case 'CERT_HAS_EXPIRED': case 'UNABLE_TO_VERIFY_LEAF_SIGNATURE':
+    case 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY': case 'ERR_TLS_CERT_ALTNAME_INVALID': return 'TLS';
+    default: return 'NETWORK';
+  }
+}
+
+async function handler(req) {
   // Browser boundary only; direct HTTP clients can supply their own Origin.
   const origin = req.headers.get('origin');
   if ((origin && origin !== new URL(req.url).origin) ||
@@ -147,10 +170,9 @@ export default async function handler(req) {
   catch (err) {
     return jsonError(err instanceof ClientError ? err.status : 400, err instanceof ClientError ? err.message : 'Invalid request.');
   }
-  // Dashboard values may include the quotes from a copied .env line.
-  const apiKey = process.env.GEMINI_API_KEY?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  const apiKey = readApiKey();
   if (!apiKey) return unavailable(503, 'CONFIG');
-  if (/\s|^GEMINI_API_KEY=/.test(apiKey)) {
+  if (/[^!-~]|["'\\]|^GEMINI_API_KEY=/.test(apiKey)) {
     logFailure('none', 0, 'KEY_FORMAT');
     return unavailable(503, 'FORMAT');
   }
@@ -167,14 +189,30 @@ export default async function handler(req) {
     clearTimeout(timer);
     req.signal.removeEventListener('abort', abort);
   };
+  let upstream;
   try {
     if (req.signal.aborted) throw new Error('Disconnected');
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`, {
-      method: 'POST', redirect: 'error', signal: controller.signal,
+    upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`, {
+      method: 'POST', redirect: 'manual', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: TEAM_CONTEXT }] }, contents,
         generationConfig: { maxOutputTokens: 500 } }),
     });
+  } catch (error) {
+    const code = req.signal.aborted ? 'CANCELLED' : controller.signal.aborted ? 'TIMEOUT' : connectionCode(error);
+    if (!req.signal.aborted) logFailure(MODEL, 0, code);
+    controller.abort();
+    cleanup();
+    return unavailable(code === 'TIMEOUT' ? 504 : 502, code);
+  }
+  try {
+    // Never follow a redirect with the server's API key.
+    if (upstream.status >= 300 && upstream.status < 400) {
+      logFailure(MODEL, upstream.status, 'REDIRECT');
+      controller.abort();
+      cleanup();
+      return unavailable(502, 'REDIRECT');
+    }
     if (!upstream.ok || !upstream.body) {
       const code = await failureCode(upstream);
       logFailure(MODEL, upstream.status, code);
@@ -185,11 +223,10 @@ export default async function handler(req) {
     }
     return streamReply(upstream, controller, cleanup);
   } catch {
-    const timedOut = controller.signal.aborted;
-    if (!req.signal.aborted) logFailure(MODEL, 0, timedOut ? 'TIMEOUT' : 'NETWORK');
+    logFailure(MODEL, upstream.status, 'RESPONSE');
     controller.abort();
     cleanup();
-    return timedOut ? unavailable(504, 'TIMEOUT') : unavailable(502, 'NETWORK');
+    return unavailable(502, 'RESPONSE');
   }
 }
 

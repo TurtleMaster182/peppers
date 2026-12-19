@@ -35,7 +35,7 @@ createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || `127.0.0.1:${port}`}`);
     if (url.pathname === '/api/chat') {
       const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Readable.toWeb(req);
-      const response = await chat(new Request(url, { method: req.method, headers: req.headers, body, duplex: 'half' }));
+      const response = await chat.fetch(new Request(url, { method: req.method, headers: req.headers, body, duplex: 'half' }));
       res.writeHead(response.status, Object.fromEntries(response.headers));
       if (response.body) await pipeline(Readable.fromWeb(response.body), res);
       else res.end();
